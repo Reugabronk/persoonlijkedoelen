@@ -232,6 +232,19 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .tasklist .drop-hint:not(:only-child) { display: none; }
 .tasklist .row:first-child { border-top: 0; }
 .tasklist .row { border-top: 1px solid var(--line); }
+.req { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
+.req .pill { background: color-mix(in srgb, var(--gold) 28%, var(--surface)); }
+.req-meta { color: var(--ink-2); font-size: 14px; margin-top: -4px; overflow-wrap: anywhere; }
+.req-self { min-height: 56px; border-radius: 14px; border: 2px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); padding: 4px 8px; min-width: 0; text-align: center; line-height: 1.2; }
+.req-self .n { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.req-self small { font-size: 12px; }
+.req-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; font-size: 14px; color: var(--ink-2); flex-wrap: wrap; }
+.linkbtn { color: var(--muted); text-decoration: underline; min-height: 40px; padding: 0 8px; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg button { min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.seg button.on { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, var(--surface)); }
+.req-form { gap: 14px; }
+.req-form .row2 { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; z-index: 20; max-width: calc(100% - 32px); animation: toastin .4s cubic-bezier(.3, 1.5, .5, 1); }
 .pin { align-self: center; width: min(100%, 340px); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 24px 20px; }
 .pin h2 { font-size: 22px; } .pin p { margin: 0; color: var(--ink-2); font-size: 15px; }
@@ -307,7 +320,7 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
   const state = {
     ready: false,
     names: { p1: 'Speler 1', p2: 'Speler 2' },
-    tasks: [], groups: [], weekLog: [], logs: {}, open: {}, autoClose: 60, tickSecs: 3, flash: {}, justOpened: null, confirmDelG: null, dragging: false,
+    tasks: [], groups: [], weekLog: [], logs: {}, open: {}, autoClose: 60, tickSecs: 3, flash: {}, requests: [], reqForm: null, confirmReq: null, justOpened: null, confirmDelG: null, dragging: false,
     cur: weekInfo(new Date()), today: dayKey(new Date()),
     hist: null, histLog: null, confirmDel: null, newPts: 1,
     pin: '', cfgReady: false, unlocked: false, entry: '', pinStep: null, pinFirst: '', pinMsg: '',
@@ -331,12 +344,13 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 
   /* ---------- opslag: alles staat in de browser van dit apparaat ---------- */
   const KEY = 'huishoudpunten-v1';
-  function snapshot() { return { v: 1, names: state.names, pin: state.pin, tasks: state.tasks, groups: state.groups, autoClose: state.autoClose, tickSecs: state.tickSecs, logs: state.logs }; }
+  function snapshot() { return { v: 1, names: state.names, pin: state.pin, tasks: state.tasks, groups: state.groups, autoClose: state.autoClose, tickSecs: state.tickSecs, requests: state.requests.filter((r) => !r.done), logs: state.logs }; }
   function apply(d) {
     state.names = { p1: (d.names && d.names.p1) || 'Speler 1', p2: (d.names && d.names.p2) || 'Speler 2' };
     state.pin = typeof d.pin === 'string' ? d.pin : '';
     state.tasks = Array.isArray(d.tasks) ? d.tasks : [];
     state.groups = Array.isArray(d.groups) ? d.groups : [];
+    state.requests = Array.isArray(d.requests) ? d.requests.filter((r) => r && !r.done) : [];
     state.tickSecs = typeof d.tickSecs === 'number' && d.tickSecs >= 0 ? d.tickSecs : 3;
     state.autoClose = typeof d.autoClose === 'number' && d.autoClose >= 0 ? d.autoClose : 60;
     for (const t of state.tasks) if (!state.groups.some((g) => g.id === t.group)) t.group = '';
@@ -412,11 +426,28 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
     const now = Date.now(); state.flash[key] = { start: now, dur, end: now + dur, ids: [] };
     setTimeout(() => { if (state.flash[key] && state.flash[key].end <= Date.now() + 30) { delete state.flash[key]; render(); } }, dur + 15);
   }
+  // Aanvragen: start op 1-7 punten, elke voorbije dag 1 punt minder, nooit onder 1.
+  function daysSince(dk) {
+    const [y, m, d] = String(dk).split('-').map(Number), [ty, tm, td] = state.today.split('-').map(Number);
+    return Math.max(0, Math.round((new Date(ty, tm - 1, td) - new Date(y, m - 1, d)) / 864e5));
+  }
+  const reqPoints = (r) => Math.max(1, r.points - daysSince(r.created));
+  function doRequest(r, who) {
+    const pts = reqPoints(r);
+    const made = makeEntries({ id: 'req-' + r.id, name: r.name, points: pts }, who, Date.now()).map((e) => ({ ...e, req: true }));
+    state.weekLog.push(...made);
+    r.done = true;
+    toast(who === 'both' ? `Samen gedaan: jullie krijgen ieder ${pt(Math.floor(pts / 2))}.` : `${state.names[who]} krijgt ${pt(pts)} voor de aanvraag.`);
+    persist();
+    setTimeout(render, 61000);
+    return made.map((e) => e.id);
+  }
   function tick(key, add) {
     const f = flashing(key);
     if (f) {
       delete state.flash[key];
       state.weekLog = state.logs[state.cur.key] = state.weekLog.filter((e) => !f.ids.includes(e.id));
+      const m = key.match(/^r:(.+)\|/); if (m) { const r = state.requests.find((x) => x.id === m[1]); if (r) r.done = false; }
       toast('Geannuleerd.'); persist(); return;
     }
     startFlash(key);
@@ -556,6 +587,37 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
           : '<div class="empty">Nog geen taken in deze map. Zet ze erin via Beheer.</div>'}</div>`}</section>`;
     }).join('');
     const taskHtml = (loose.length ? cards(loose) : '') + groupHtml;
+    const visReq = state.requests.filter((r) => !r.done || ['p1', 'both', 'p2'].some((p) => flashing(`r:${r.id}|${p}`)));
+    const reqBtn = (r, p) => {
+      if (p === r.by) return `<span class="req-self"><span class="n">${esc(state.names[p])}</span><small>vroeg erom</small></span>`;
+      const key = `r:${r.id}|${p}`, both = p === 'both', label = both ? 'Samen' : state.names[p];
+      return `<button class="${p} ${flashCls(key)}" data-act="req-do" data-req="${esc(r.id)}" data-who="${p}" data-key="${esc(key)}" aria-label="${both ? 'Samen gedaan' : esc(label) + ' deed'}: ${esc(r.name)}">
+        ${fillHtml(key)}${both ? '' : '<span class="dot"></span>'}<span class="n">${esc(label)}</span></button>`;
+    };
+    const reqCards = visReq.map((r) => {
+      const cur = reqPoints(r), d = daysSince(r.created);
+      const ago = d === 0 ? 'vandaag' : d === 1 ? 'gisteren' : `${d} dagen geleden`;
+      return `<article class="task req"><div class="t-top"><div class="t-name">${esc(r.name)}</div><div class="pill">${pt(cur)}</div></div>
+        <div class="req-meta">Gevraagd door <b>${esc(state.names[r.by])}</b>, ${ago} · ${cur > 1 ? `morgen nog ${pt(cur - 1)}` : 'blijft op 1 punt staan'}</div>
+        <div class="who">${reqBtn(r, 'p1')}${reqBtn(r, 'both')}${reqBtn(r, 'p2')}</div>
+        <div class="req-foot">${state.confirmReq === r.id
+          ? `Aanvraag intrekken? <button class="btn solid-danger" data-act="req-del-yes" data-req="${esc(r.id)}">Intrekken</button><button class="btn" data-act="req-del-no">Nee</button>`
+          : `<button class="linkbtn" data-act="req-del" data-req="${esc(r.id)}">Aanvraag intrekken</button>`}</div></article>`;
+    }).join('');
+    const rf = state.reqForm;
+    const reqForm = !rf ? '' : `<form class="panel req-form pop" id="reqform">
+        <h3>Taak aanvragen</h3>
+        <div class="field"><label>Wie vraagt het aan?</label><div class="seg">${PIDS.map((p) => `<button type="button" class="${p} ${rf.by === p ? 'on' : ''}" data-act="req-by" data-who="${p}" aria-pressed="${rf.by === p}"><span class="dot"></span>${esc(state.names[p])}</button>`).join('')}</div></div>
+        <div class="row2"><div class="field" style="flex:1 1 240px"><label for="req-name">Wat moet er gebeuren?</label><input type="text" id="req-name" data-keep maxlength="60" placeholder="Bijvoorbeeld: vuilniszak buiten zetten"></div>
+        <div class="field" style="flex:none"><label>Punten (max 7)</label><div class="step"><button type="button" data-act="req-pts" data-d="-1" aria-label="Minder punten">−</button><output>${rf.points}</output><button type="button" data-act="req-pts" data-d="1" aria-label="Meer punten">+</button></div></div></div>
+        <div class="hint-line">Elke dag dat de aanvraag blijft staan gaat er 1 punt af, tot hij op 1 punt blijft staan. Hij verdwijnt pas als hij is afgevinkt.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="submit">Aanvragen</button><button type="button" class="btn" data-act="req-cancel">Annuleren</button></div>
+      </form>`;
+    const reqHtml = `<section class="stack" style="gap:12px">
+        <div class="sec-head"><h2>Aanvragen</h2>${rf ? '' : '<button class="btn primary" data-act="req-new">+ Taak aanvragen</button>'}</div>
+        ${reqForm}
+        ${reqCards ? `<div class="tasks">${reqCards}</div>` : rf ? '' : '<div class="hint-line">Geen openstaande aanvragen.</div>'}
+      </section>`;
     const logRows = todayLog.filter((e) => !(e.pair && e.who === 'p2')).map((e) => {
       const d = new Date(e.ts);
       return `<div class="row ${e.pair ? '' : e.who} ${Date.now() - e.ts < 350 ? 'row-in' : ''}"><span class="time">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="dot ${e.pair ? 'duo' : ''}"></span>
@@ -567,6 +629,7 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
         <div class="duel">${player('p1')}<div class="mid">${mid}</div>${player('p2')}</div>
         <div class="balance ${sum ? '' : 'empty'}"><i class="p1" style="flex-grow:${sum ? t.p1 : 1}"></i><i class="p2" style="flex-grow:${sum ? t.p2 : 1}"></i></div>
       </section>
+      ${reqHtml}
       <section class="stack" style="gap:12px">
         <div class="sec-head"><h2>Taken</h2><p>${groups.length ? 'Tik op een map om hem te openen, en dan op wie de taak deed' : 'Tik op wie de taak heeft gedaan'}</p></div>
         ${!state.ready ? '<div class="list"><div class="empty">Taken laden…</div></div>'
@@ -650,7 +713,7 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
       const dd = addDays(w.mon, di), dl = log.filter((e) => e.day === state.histDay).sort((a, b) => a.ts - b.ts), dt = totals(dl);
       const col = (p) => {
         const items = dl.filter((e) => e.who === p).map((e) => { const d = new Date(e.ts);
-          return `<div class="it"><span class="time">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="grow">${esc(e.name)}${e.together ? '<span class="tag">samen</span>' : ''}</span><b>+${e.points}</b></div>`; }).join('');
+          return `<div class="it"><span class="time">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="grow">${esc(e.name)}${e.req ? '<span class="tag">aanvraag</span>' : ''}${e.together ? '<span class="tag">samen</span>' : ''}</span><b>+${e.points}</b></div>`; }).join('');
         return `<div class="daycol-p ${p}"><div class="hd"><span>${esc(state.names[p])}</span><b>${pt(dt[p])}</b></div>${items || '<div class="none">Niets afgevinkt</div>'}</div>`;
       };
       detail = `<div class="daydetail ${state.dayPop ? 'pop' : ''}"><h4>${FULLDAYS[di]} ${dd.getDate()} ${MONTHS[dd.getMonth()]}</h4><div class="daycols">${col('p1')}${col('p2')}</div></div>`;
@@ -771,6 +834,14 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
     else if (a === 'import-ask') { state.confirmImport = true; render(); }
     else if (a === 'import-no') { state.confirmImport = false; render(); }
     else if (a === 'toggle') toggleGroup(b.dataset.id);
+    else if (a === 'req-new') { state.reqForm = { by: null, points: 3 }; render(); if ($('req-name')) $('req-name').value = ''; }
+    else if (a === 'req-cancel') { state.reqForm = null; render(); }
+    else if (a === 'req-by') { state.reqForm.by = b.dataset.who; render(); }
+    else if (a === 'req-pts') { state.reqForm.points = Math.min(7, Math.max(1, state.reqForm.points + Number(b.dataset.d))); render(); }
+    else if (a === 'req-do') { const r = state.requests.find((x) => x.id === b.dataset.req); if (r) tick(b.dataset.key, () => doRequest(r, b.dataset.who)); }
+    else if (a === 'req-del') { state.confirmReq = b.dataset.req; render(); }
+    else if (a === 'req-del-no') { state.confirmReq = null; render(); }
+    else if (a === 'req-del-yes') { state.confirmReq = null; state.requests = state.requests.filter((r) => r.id !== b.dataset.req); toast('Aanvraag ingetrokken.'); persist(); }
     else if (a === 'doall') tick(b.dataset.key, () => doAll(b.dataset.group, b.dataset.who));
     else if (a === 'gdel') { state.confirmDelG = b.dataset.id; render(); }
     else if (a === 'gdel-no') { state.confirmDelG = null; render(); }
@@ -797,6 +868,14 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
   });
   $('app').addEventListener('submit', (ev) => {
     ev.preventDefault();
+    if (ev.target.id === 'reqform') {
+      const f = state.reqForm, name = $('req-name').value.trim();
+      if (!f.by) { toast('Kies eerst wie de taak aanvraagt.'); return; }
+      if (!name) { toast('Schrijf eerst op wat er moet gebeuren.'); $('req-name').focus(); return; }
+      state.requests.push({ id: uid(), name, by: f.by, points: f.points, created: state.today, ts: Date.now() });
+      state.reqForm = null; $('req-name').value = '';
+      toast('Aanvraag geplaatst.'); persist(); return;
+    }
     if (ev.target.id === 'groupform') {
       const g = $('new-group-name').value.trim();
       if (!g) { toast('Geef de map eerst een naam.'); $('new-group-name').focus(); return; }
