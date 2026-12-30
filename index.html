@@ -3,125 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Huishoudpunten</title>
+<title>Persoonlijke Doelen</title>
+<meta name="description" content="Webapp om persoonlijke doelen bij te houden met stappen en voortgang. Compatibel met telefoons.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Huishoudpunten">
+<meta name="apple-mobile-web-app-title" content="P.Doelen">
 <meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%232a78d6'/%3E%3Cpath fill='%23f2b824' d='M5 16h14l1.2-8-4.4 3.3L12 5.5 8.2 11.3 3.8 8z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%232a78d6'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
 <style>
-/* Layout: scorebord als vaste kop van het scherm, daaronder een raster van grote tik-rijen voor de tablet. */
+/* Layout: telefoon-first. Navigatie onderaan het scherm, kaarten boven elkaar. */
 :root {
   --bg: #eef1f6; --surface: #fbfcfe; --surface-2: #e4e9f1;
   --ink: #131a2a; --ink-2: #4a5468; --muted: #6f798c; --line: #d5dbe6;
-  --p1: #2a78d6; --p2: #eb6834; --gold: #dc9c00; --danger: #c93636; --on-fill: #ffffff;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #3fa15b; --c4: #9a5fd0; --c5: #d64570;
+  --gold: #dc9c00; --danger: #c93636; --on-fill: #ffffff;
   --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
   --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r: 18px;
+  --nav-h: 64px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0f131b; --surface: #181d28; --surface-2: #232a38;
     --ink: #eef1f6; --ink-2: #b9c1d0; --muted: #8e98aa; --line: #2e3646;
-    --p1: #3987e5; --p2: #d95926; --gold: #f2b824; --danger: #e66767; --on-fill: #ffffff;
+    --c1: #3987e5; --c2: #d95926; --c3: #4cb96b; --c4: #ad74e0; --c5: #e56a92;
+    --gold: #f2b824; --danger: #e66767; --on-fill: #ffffff;
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"] {
-  --bg: #0f131b; --surface: #181d28; --surface-2: #232a38;
-  --ink: #eef1f6; --ink-2: #b9c1d0; --muted: #8e98aa; --line: #2e3646;
-  --p1: #3987e5; --p2: #d95926; --gold: #f2b824; --danger: #e66767; --on-fill: #ffffff;
-  color-scheme: dark;
-}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-img { max-width: 100%; }
 body { margin: 0;
   background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.4;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)); -webkit-tap-highlight-color: transparent;
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px));
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); -webkit-tap-highlight-color: transparent;
 }
-.wrap { max-width: 1080px; margin: 0 auto; }
-.wrap, .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-button, input { font: inherit; color: inherit; }
+.wrap { max-width: 560px; margin: 0 auto; }
+.stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
-button, .btn, nav a { transition: transform .3s cubic-bezier(.3, 1.7, .5, 1), background-color .2s, box-shadow .2s; }
-button:active, label.btn:active { transform: scale(.93); transition-duration: .08s; }
+.btn, nav a { transition: transform .25s cubic-bezier(.3, 1.7, .5, 1), background-color .2s, box-shadow .2s; }
+button:active, .btn:active { transform: scale(.94); transition-duration: .08s; }
 .pop { animation: pop .5s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
-@keyframes pop { from { opacity: 0; transform: scale(.82) translateY(12px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.85) translateY(12px); } }
 .bump { animation: bump .55s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes bump { 35% { transform: scale(1.3); } }
-.row-in { animation: rowin .45s cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes rowin { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
-.flash-pop { animation: presspop .45s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes presspop { from { transform: scale(.9); } 55% { transform: scale(1.06); } }
-@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes toastin { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } }
-@media (prefers-reduced-motion: reduce) { .pop, .bump, .row-in, .flash-pop, .toast { animation: none !important; } button, .btn, nav a { transition: none; } }
-.sec-head a, .empty a { color: inherit; }
-:focus-visible { outline: 3px solid var(--p1); outline-offset: 2px; }
+@keyframes bump { 35% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .pop, .bump { animation: none !important; } .btn, nav a { transition: none; } }
+:focus-visible { outline: 3px solid var(--c1); outline-offset: 2px; }
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
-.p1 { --pc: var(--p1); } .p2 { --pc: var(--p2); }
 
 /* kop */
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .top h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-.top .week { color: var(--ink-2); font-size: 15px; }
-nav { display: flex; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 2px; }
-nav a { text-decoration: none; color: var(--ink-2); font-weight: 500; padding: 10px 18px; border-radius: 999px; min-height: 44px; display: flex; align-items: center; }
-nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
-
+.top .sub { color: var(--muted); font-size: 14px; }
 .note { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; color: var(--ink-2); font-size: 15px; }
 
-/* scorebord */
-.score { background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-.duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
-.pl { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
-.crown { height: 34px; display: flex; align-items: flex-end; }
-.crown svg { width: 40px; height: 34px; fill: var(--gold); }
-.lead.new .crown svg { animation: drop .6s cubic-bezier(.2,1.8,.4,1); }
-@keyframes drop { from { transform: translateY(-14px) rotate(-12deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .lead.new .crown svg { animation: none; } }
-.pl .name { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; max-width: 100%; }
-.pl .name span:last-child { overflow-wrap: anywhere; }
-.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--pc); flex: none; }
-.pts { font-family: var(--display); font-weight: 800; font-size: clamp(56px, 11vw, 96px); line-height: 1; letter-spacing: -0.03em; }
-.pl .sub { color: var(--muted); font-size: 15px; }
-.mid { text-align: center; color: var(--ink-2); font-size: 15px; max-width: 150px; }
-.mid b { display: block; font-family: var(--display); font-size: 20px; color: var(--ink); }
-.balance { display: flex; gap: 2px; height: 12px; }
-.balance i { display: block; height: 100%; background: var(--pc); border-radius: 6px; min-width: 6px; transition: flex-grow .4s; }
-.balance.empty i { background: var(--surface-2); }
+/* samenvatting */
+.sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sum .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 8px; text-align: center; }
+.sum .chip b { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sum .chip span { color: var(--muted); font-size: 13px; }
 
-/* taken */
+/* doelen */
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.sec-head h2 { font-size: 22px; font-weight: 700; }
-.sec-head p { margin: 0; color: var(--muted); font-size: 15px; }
-.tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
-.task { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.task .t-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.task .t-name { font-weight: 700; font-size: 19px; overflow-wrap: anywhere; min-width: 0; }
-.pill { flex: none; font-family: var(--display); font-weight: 700; background: var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .62fr) minmax(0, 1fr); gap: 8px; }
-.who button.both { background: var(--surface-2); border-color: var(--line); padding-inline: 6px; }
-.dot.duo { background: linear-gradient(90deg, var(--p1) 50%, var(--p2) 50%); }
-.who button { min-height: 56px; border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; min-width: 0;
-  background: color-mix(in srgb, var(--pc) 13%, var(--surface)); border: 2px solid color-mix(in srgb, var(--pc) 45%, var(--surface)); transition: transform .08s; }
-.who button span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.who button { position: relative; overflow: hidden; }
-.who button > * { position: relative; z-index: 1; }
-.who button.done { border-color: var(--pc); }
-.who button.both.done { border-color: var(--ink-2); }
-.who button .fill { position: absolute; inset: 0; z-index: 0; background: var(--pc); transform-origin: left; animation: drain linear forwards; }
-.who button.p2 .fill { transform-origin: right; }
-.who button.both .fill { right: 50%; background: var(--p1); }
-.who button.both .fill.r { left: 50%; right: 0; background: var(--p2); transform-origin: right; }
-.who button.flash { border-style: solid; border-color: var(--pc); }
-.who button.both.flash { border-color: var(--ink-2); }
-.who button.flash .dot { box-shadow: 0 0 0 2.5px var(--on-fill); }
-.who .cnt { font-variant-numeric: tabular-nums; flex: none; }
+.sec-head h2 { font-size: 21px; font-weight: 700; }
+.sec-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.goals { display: flex; flex-direction: column; gap: 12px; }
+.goal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.goal .g-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.goal .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--gc); flex: none; }
+.goal .g-name { font-weight: 700; font-size: 19px; overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.goal .pill { flex: none; font-family: var(--display); font-weight: 700; background: var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.goal .track { height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.goal .track i { display: block; height: 100%; background: var(--gc); border-radius: 999px; min-width: 4px; transition: width .45s cubic-bezier(.25, 1.35, .45, 1); }
+.goal .g-foot { display: flex; align-items: center; gap: 10px; }
+.goal .g-foot .cnt { color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; flex: 1; }
+.add-btn { min-height: 52px; padding: 8px 22px; border-radius: 16px; background: var(--gc); color: var(--on-fill); font-weight: 700; font-size: 17px; }
+.goal.full .add-btn { background: var(--surface-2); color: var(--ink-2); }
 
 /* lijsten */
 .list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
@@ -129,7 +90,6 @@ nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font
 .row:first-child { border-top: 0; }
 .row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row .time { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; flex: none; }
-.row .plus { font-family: var(--display); font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
 .btn { min-height: 44px; padding: 8px 16px; border-radius: 12px; background: var(--surface-2); font-weight: 500; flex: none; }
 .btn.primary { background: var(--ink); color: var(--bg); font-weight: 700; }
 .btn.danger { color: var(--danger); }
@@ -137,115 +97,36 @@ nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font
 .empty { padding: 22px 16px; color: var(--muted); text-align: center; }
 
 /* terugkijken */
-.weekrow { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 14px; border-top: 1px solid var(--line); min-height: 60px; }
-.weekrow:first-child { border-top: 0; }
-.weekrow:hover { background: var(--surface-2); }
-.weekrow .wk b { display: block; font-family: var(--display); }
-.weekrow .wk span { color: var(--muted); font-size: 14px; }
-.weekrow .sc { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; min-width: 0; }
-.weekrow .sc b { font-family: var(--display); font-size: 20px; }
-.weekrow .sc svg { width: 20px; height: 17px; fill: var(--gold); flex: none; }
-.weekrow .sc .nm { color: var(--ink-2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chev { color: var(--muted); font-size: 22px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .panel h3 { font-size: 18px; }
-.legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--ink-2); font-size: 15px; }
-.legend span { display: flex; align-items: center; gap: 6px; }
-.chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart text { font-family: var(--body); fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .chart text.val { fill: var(--ink-2); font-weight: 700; }
-.chart text.today { fill: var(--ink); font-weight: 700; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .base { stroke: var(--muted); stroke-width: 1; }
-.chart .bar { fill: var(--pc); }
-.chart .hit { fill: transparent; cursor: pointer; }
-.chart .daycol { fill: transparent; cursor: pointer; }
-.chart line, .chart text, .chart .bar { pointer-events: none; }
-.chart .daycol.sel { fill: var(--surface-2); }
-.daydetail { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
-.daydetail h4 { margin: 0; font-family: var(--display); font-size: 18px; }
-.daycols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
-.daycol-p { background: var(--bg); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; border-top: 4px solid var(--pc); }
-.daycol-p .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
-.daycol-p .hd b { font-family: var(--display); font-size: 20px; }
-.daycol-p .it { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.daycol-p .it .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.daycol-p .it .time, .daycol-p .none, .hint-line { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-.tag { font-size: 12px; font-weight: 700; background: var(--surface-2); border-radius: 999px; padding: 1px 8px; margin-left: 6px; white-space: nowrap; }
-.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 6px 10px; border-radius: 8px; font-size: 14px; transform: translate(-50%, -100%); white-space: nowrap; z-index: 2; }
-.tot { display: grid; grid-template-columns: minmax(70px, auto) 1fr; gap: 10px 12px; align-items: center; }
-.tot .nm { font-weight: 700; display: flex; align-items: center; gap: 6px; }
-.tot .nm svg { width: 20px; height: 17px; fill: var(--gold); }
-.tot .track { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tot .track i { display: block; height: 26px; background: var(--pc); border-radius: 0 6px 6px 0; min-width: 3px; }
-.tot .track b { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; }
-.tablewrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); }
-thead th { border-top: 0; color: var(--muted); font-weight: 500; font-size: 14px; }
-td.num, th.num { text-align: right; }
+.chart .bar { fill: var(--c1); }
 .alltime { display: flex; gap: 10px; flex-wrap: wrap; }
 .alltime .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; }
-.alltime svg { width: 20px; height: 17px; fill: var(--gold); }
+.hrow { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); min-width: 0; }
+.hrow:first-child { border-top: 0; }
+.hrow .badge { flex: none; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--c3) 18%, var(--surface)); color: var(--c3); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.hrow .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.hrow .time { color: var(--muted); font-size: 14px; flex: none; }
 
 /* beheer */
 .field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.field label { font-size: 14px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
-select { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); padding: 6px 10px; font: inherit; color: inherit; max-width: 100%; }
+.field label { font-size: 14px; color: var(--ink-2); }
 input[type="text"] { width: 100%; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); padding: 8px 12px; min-width: 0; }
-.names { display: flex; gap: 12px; flex-wrap: wrap; }
-.names .field { flex: 1 1 220px; }
 .step { display: flex; align-items: center; gap: 4px; flex: none; }
 .step button { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); font-size: 22px; font-weight: 700; line-height: 1; }
-.step output { width: 34px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
-.arow { flex-wrap: wrap; }
-.arow input { flex: 1 1 200px; }
+.step output { width: 40px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
 .addform { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
-.addform .field { flex: 1 1 220px; }
-.group { background: var(--surface-2); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.g-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.g-head .pill, .group .who button:not(.both) { background-color: var(--surface); }
-.group .who button.both { background: var(--bg); }
-.g-body { display: flex; flex-direction: column; gap: 12px; }
-.g-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--display); font-weight: 700; font-size: 22px; text-align: left; min-width: 0; flex: 1; }
-.g-toggle .g-name { overflow-wrap: anywhere; }
-.g-toggle .tw { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 14px; transition: transform .35s cubic-bezier(.3, 1.7, .5, 1); }
-.g-toggle[aria-expanded="false"] .tw { transform: rotate(-90deg); }
-.g-all { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 12px; }
-.g-all > span { color: var(--ink-2); font-size: 15px; }
-.g-all .who { max-width: 560px; width: 100%; justify-self: end; }
-.g-all .who button { border-style: dashed; }
-.group .empty { padding: 8px; }
-.grip { flex: none; width: 44px; height: 48px; border-radius: 12px; background: var(--surface-2); color: var(--muted); cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
-.grip svg { width: 18px; height: 22px; fill: currentColor; pointer-events: none; }
-.dragging { background: color-mix(in srgb, var(--p1) 14%, var(--surface)); box-shadow: 0 6px 20px rgb(0 0 0 / .18); position: relative; z-index: 3; }
-body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
-.block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.block[data-drag] { background: var(--surface-2); border-radius: 22px; padding: 12px; }
-.block[data-drag] > .b-head .grip, .block[data-drag] > .b-head .btn { background: var(--surface); }
-.b-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 48px; }
-.b-head input { flex: 1 1 160px; font-weight: 700; }
-.b-head .hint { color: var(--muted); font-size: 15px; }
-.tasklist { min-height: 58px; }
-.tasklist .drop-hint:not(:only-child) { display: none; }
-.tasklist .row:first-child { border-top: 0; }
-.tasklist .row { border-top: 1px solid var(--line); }
-.req { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
-.req .pill { background: color-mix(in srgb, var(--gold) 28%, var(--surface)); }
-.req-meta { color: var(--ink-2); font-size: 14px; margin-top: -4px; overflow-wrap: anywhere; }
-.req-self { min-height: 56px; border-radius: 14px; border: 2px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); padding: 4px 8px; min-width: 0; text-align: center; line-height: 1.2; }
-.req-self .n { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.req-self small { font-size: 12px; }
-.req-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; font-size: 14px; color: var(--ink-2); flex-wrap: wrap; }
-.linkbtn { color: var(--muted); text-decoration: underline; min-height: 40px; padding: 0 8px; }
-.seg { display: flex; gap: 8px; flex-wrap: wrap; }
-.seg button { min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.seg button.on { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, var(--surface)); }
-.req-form { gap: 14px; }
-.req-form .row2 { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; z-index: 20; max-width: calc(100% - 32px); animation: toastin .4s cubic-bezier(.3, 1.5, .5, 1); }
+.addform .field.wide { flex: 1 1 100%; }
+.swatches { display: flex; gap: 10px; }
+.swatches button { width: 36px; height: 36px; border-radius: 50%; background: var(--sc); border: 3px solid transparent; }
+.swatches button.on { border-color: var(--ink); }
+.arow { flex-wrap: wrap; }
+.arow input { flex: 1 1 160px; }
 .pin { align-self: center; width: min(100%, 340px); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 24px 20px; }
 .pin h2 { font-size: 22px; } .pin p { margin: 0; color: var(--ink-2); font-size: 15px; }
 .dots { display: flex; gap: 14px; padding: 6px 0; }
@@ -255,250 +136,128 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; justify-content: center; }
 .keys button { height: 68px; border-radius: 18px; background: var(--surface-2); font-family: var(--display); font-weight: 700; font-size: 26px; }
 .keys button:active { transform: scale(.94); }
-@media (max-width: 520px) {
-  .g-all { grid-template-columns: 1fr; }
-  .mid { grid-column: 1 / -1; grid-row: 2; max-width: none; }
-  .duel { grid-template-columns: 1fr 1fr; }
-  .weekrow { grid-template-columns: 1fr 1fr auto; }
-  .weekrow .wk { grid-column: 1 / -1; }
-  nav { width: 100%; } nav a { flex: 1; justify-content: center; padding: 10px 8px; }
-}
+
+/* navigatie onderaan: als een app op de telefoon */
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+nav .inner { display: flex; width: 100%; max-width: 560px; }
+nav a { flex: 1; text-decoration: none; color: var(--ink-2); font-weight: 500; min-height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; }
+nav a svg { width: 24px; height: 24px; fill: currentColor; }
+nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
+
+.toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; z-index: 20; max-width: calc(100% - 32px); animation: toastin .4s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes toastin { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Huishoudpunten</h1>
-      <div class="week" id="weeklabel"></div>
-    </div>
-    <nav aria-label="Schermen">
-      <a href="#" data-view="">Deze week</a>
-      <a href="#terugkijken" data-view="terugkijken">Terugkijken</a>
-      <a href="#beheer" data-view="beheer">Beheer</a>
-    </nav>
+  <header class="top" style="margin-bottom:16px">
+    <h1 id="title">Persoonlijke Doelen</h1>
+    <div class="sub" id="weeklabel"></div>
   </header>
   <div id="banner" class="note" hidden></div>
   <main id="app" class="stack"></main>
 </div>
+<nav aria-label="Schermen">
+  <div class="inner">
+    <a href="#" data-view=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 9.5V21h6.5v-6h5V21H21V9.5z"/></svg>Doelen</a>
+    <a href="#terugkijken" data-view="terugkijken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3.5v10zm6 0V4h3.5v16zm6 0v-7H20v7z"/></svg>Terugkijken</a>
+    <a href="#beheer" data-view="beheer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 .1-2l2-1.5-2-3.5-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Beheer</a>
+  </div>
+</nav>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
 (() => {
-  const CROWN = '<svg viewBox="0 0 24 20" aria-label="Loopt voorop"><path d="M3 15h18l1.6-10.5-5.8 4.3L12 1.5 7.2 8.8 1.4 4.5z"/><rect x="3" y="16.5" width="18" height="2.5" rx="1.2"/></svg>';
-  const PIDS = ['p1', 'p2'];
-  const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
-  const FULLDAYS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
+  const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
   const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  const FULLDAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = (n) => String(n).padStart(2, '0');
   const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  const pt = (n) => n === 1 ? '1 punt' : `${n} punten`;
-
-  function weekInfo(date) {
+  const weekInfo = (date) => {
     const t = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const mon = addDays(t, -((t.getDay() + 6) % 7));
-    const year = addDays(mon, 3).getFullYear();
-    const w1 = week1Monday(year);
-    const week = Math.round((mon - w1) / 6048e5) + 1;
-    return { key: `${year}-W${pad(week)}`, year, week, mon };
-  }
-  function week1Monday(year) { const j = new Date(year, 0, 4); return addDays(j, -((j.getDay() + 6) % 7)); }
-  function weekFromKey(key) {
-    const [y, w] = key.split('-W').map(Number);
-    return { key, year: y, week: w, mon: addDays(week1Monday(y), (w - 1) * 7) };
-  }
-  function rangeLabel(mon) {
-    const sun = addDays(mon, 6);
-    return mon.getMonth() === sun.getMonth()
-      ? `${mon.getDate()}–${sun.getDate()} ${MONTHS[sun.getMonth()]}`
-      : `${mon.getDate()} ${MONTHS[mon.getMonth()]} – ${sun.getDate()} ${MONTHS[sun.getMonth()]}`;
-  }
-
-  const state = {
-    ready: false,
-    names: { p1: 'Speler 1', p2: 'Speler 2' },
-    tasks: [], groups: [], weekLog: [], logs: {}, open: {}, autoClose: 60, tickSecs: 3, flash: {}, requests: [], reqForm: null, confirmReq: null, justOpened: null, confirmDelG: null, dragging: false,
-    cur: weekInfo(new Date()), today: dayKey(new Date()),
-    hist: null, histLog: null, confirmDel: null, newPts: 1,
-    pin: '', cfgReady: false, unlocked: false, entry: '', pinStep: null, pinFirst: '', pinMsg: '',
+    const y4 = addDays(mon, 3).getFullYear();
+    const j = new Date(y4, 0, 4), w1 = addDays(j, -((j.getDay() + 6) % 7));
+    return { key: `${y4}-W${pad(Math.round((mon - w1) / 6048e5) + 1)}`, year: y4, mon };
   };
+  const dateLabel = (ts) => { const d = new Date(ts); return `${FULLDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 
   const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SPRING = 'cubic-bezier(.25, 1.35, .45, 1)';
+  const state = {
+    ready: false, cfgReady: false,
+    goals: [], log: [],
+    newTarget: 5, newColor: 0, confirmDel: null,
+    pin: '', unlocked: false, entry: '', pinStep: null, pinFirst: '', pinMsg: '',
+    lastDone: null,
+  };
+
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const colorOf = (g) => COLORS[g.color % COLORS.length];
+  const activeGoals = () => state.goals.filter((g) => !g.completedAt).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const doneGoals = () => state.goals.filter((g) => g.completedAt).sort((a, b) => b.completedAt - a.completedAt);
+
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false;
     clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3500);
   }
-  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  const logPath = (key) => `weeks/${key}/log`;
-  const totals = (log) => { const t = { p1: 0, p2: 0 }; for (const e of log) if (e.who in t) t[e.who] += e.points || 0; return t; };
-  const leader = (t) => t.p1 > t.p2 ? 'p1' : t.p2 > t.p1 ? 'p2' : null;
-  const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
-  const sortedTasks = () => [...state.tasks].sort(byOrder);
-  const sortedGroups = () => [...state.groups].sort(byOrder);
-  const tasksIn = (gid) => sortedTasks().filter((t) => (t.group || '') === gid);
-  const GRIP = '<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
 
   /* ---------- opslag: alles staat in de browser van dit apparaat ---------- */
-  const KEY = 'huishoudpunten-v1';
-  function snapshot() { return { v: 1, names: state.names, pin: state.pin, tasks: state.tasks, groups: state.groups, autoClose: state.autoClose, tickSecs: state.tickSecs, requests: state.requests.filter((r) => !r.done), logs: state.logs }; }
-  function apply(d) {
-    state.names = { p1: (d.names && d.names.p1) || 'Speler 1', p2: (d.names && d.names.p2) || 'Speler 2' };
-    state.pin = typeof d.pin === 'string' ? d.pin : '';
-    state.tasks = Array.isArray(d.tasks) ? d.tasks : [];
-    state.groups = Array.isArray(d.groups) ? d.groups : [];
-    state.requests = Array.isArray(d.requests) ? d.requests.filter((r) => r && !r.done) : [];
-    state.tickSecs = typeof d.tickSecs === 'number' && d.tickSecs >= 0 ? d.tickSecs : 3;
-    state.autoClose = typeof d.autoClose === 'number' && d.autoClose >= 0 ? d.autoClose : 60;
-    for (const t of state.tasks) if (!state.groups.some((g) => g.id === t.group)) t.group = '';
-    state.logs = d.logs && typeof d.logs === 'object' ? d.logs : {};
-    state.weekLog = state.logs[state.cur.key] || (state.logs[state.cur.key] = []);
-  }
+  const KEY = 'persoonlijkedoelen-v1';
+  const snapshot = () => ({ v: 1, pin: state.pin, goals: state.goals });
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(snapshot())); banner(''); }
-    catch (e) { banner('Opslaan lukt niet in deze browser (bijvoorbeeld in een privévenster). Wat je afvinkt gaat verloren zodra je de pagina sluit.'); }
+    catch (e) { banner('Opslaan lukt niet in deze browser (bijvoorbeeld in een privévenster). Wat je toevoegt gaat verloren zodra je de pagina sluit.'); }
     render();
+  }
+  function apply(d) {
+    state.pin = typeof d.pin === 'string' ? d.pin : '';
+    state.goals = Array.isArray(d.goals) ? d.goals.filter((g) => g && typeof g.name === 'string') : [];
+    for (const g of state.goals) {
+      g.target = Math.min(100, Math.max(1, Math.round(g.target) || 1));
+      g.done = Math.min(g.target, Math.max(0, Math.round(g.done) || 0));
+      g.color = Number.isInteger(g.color) ? g.color : 0;
+      g.order = Number.isFinite(g.order) ? g.order : 0;
+      if (g.done >= g.target && !g.completedAt) g.completedAt = Date.now();
+      if (g.done < g.target) g.completedAt = null;
+    }
   }
   function load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (d) apply(d);
-    else apply({ tasks: [['Vaatwasser uitruimen', 1], ['Stofzuigen', 2], ['Bad poetsen', 3]].map(([name, points], i) => ({ id: 't' + i, name, points, order: i })) });
+    else apply({ goals: [['Fitsen', 10, 0], ['Boek lezen', 3, 3], ['Minder suiker', 7, 2]].map(([name, target, color], i) => ({ id: 'g' + i, name, target, color, order: i, done: 0 })) });
     state.ready = state.cfgReady = true;
   }
 
   /* ---------- acties ---------- */
-  // Samen gedaan: ieder de helft, naar beneden afgerond, als twee gekoppelde regels.
-  function makeEntries(task, who, ts) {
-    const base = { task: task.id, name: task.name, day: state.today, ts };
-    if (who !== 'both') return [{ id: uid(), ...base, points: task.points, who }];
-    const half = Math.floor(task.points / 2), pair = uid();
-    return PIDS.map((p) => ({ id: uid(), ...base, points: half, who: p, together: true, pair }));
-  }
-  function addEntry(task, who) {
-    const made = makeEntries(task, who, Date.now());
-    state.weekLog.push(...made);
-    if (who === 'both') toast(`Samen gedaan: jullie krijgen ieder ${pt(Math.floor(task.points / 2))}.`);
-    persist();
-    setTimeout(render, 61000);
-    return made.map((e) => e.id);
-  }
-  function findEntry(key, id) { return (state.logs[key] || []).find((e) => e.id === id); }
-  function swapEntry(key, id) { const e = findEntry(key, id); if (e && !e.pair) { e.who = e.who === 'p1' ? 'p2' : 'p1'; persist(); } }
-  function dropEntry(key, id) {
-    const l = state.logs[key] || [], e = l.find((x) => x.id === id); if (!e) return;
-    state.logs[key] = l.filter((x) => x.id !== id && !(e.pair && x.pair === e.pair));
-    if (key === state.cur.key) state.weekLog = state.logs[key];
+  function addGoal(name, target, color) {
+    state.goals.push({ id: uid(), name, target, color, order: Date.now(), done: 0, completedAt: null });
     persist();
   }
-  function removeEntry(id) { dropEntry(state.cur.key, id); }
-  function saveTask(id, patch) { const t = state.tasks.find((x) => x.id === id); if (t) { Object.assign(t, patch); persist(); } }
-  function addTask(name, points, group) { state.tasks.push({ id: uid(), name, points, group: group || '', order: Date.now() }); persist(); }
-  function addGroup(name) { state.groups.push({ id: uid(), name, order: Date.now() }); persist(); }
-  function saveGroup(id, name) { const g = state.groups.find((x) => x.id === id); if (g) { g.name = name; persist(); } }
-  function deleteGroup(id) {
-    state.groups = state.groups.filter((g) => g.id !== id);
-    for (const t of state.tasks) if (t.group === id) t.group = '';
+  function saveGoal(id, patch) { const g = state.goals.find((x) => x.id === id); if (g) { Object.assign(g, patch); persist(); } }
+  function deleteGoal(id) { state.goals = state.goals.filter((g) => g.id !== id); persist(); }
+  function addStep(id) {
+    const g = state.goals.find((x) => x.id === id); if (!g || g.done >= g.target) return;
+    g.done++;
+    if (g.done >= g.target) { g.completedAt = Date.now(); toast(`🎉 Doel behaald: ${g.name}!`); state.lastDone = id; }
     persist();
   }
-  function doAll(gid, who) {
-    const g = state.groups.find((x) => x.id === gid); if (!g) return [];
-    const made = [];
-    const all = tasksIn(gid), today = state.weekLog.filter((e) => e.day === state.today);
-    const todo = all.filter((t) => !today.some((e) => e.task === t.id));
-    const now = Date.now();
-    todo.forEach((t, i) => made.push(...makeEntries(t, who, now + i)));
-    state.weekLog.push(...made);
-    const pts = todo.reduce((n, t) => n + (who === 'both' ? Math.floor(t.points / 2) : t.points), 0), skipped = all.length - todo.length;
-    if (!todo.length) toast(`Alles in ${g.name} is vandaag al afgevinkt.`);
-    else toast((who === 'both' ? `Samen gedaan: jullie krijgen ieder ${pt(pts)} voor ${g.name}.` : `${state.names[who]} krijgt ${pt(pts)} voor ${g.name}.`) + (skipped ? ` ${skipped === 1 ? '1 taak was' : skipped + ' taken waren'} vandaag al afgevinkt en ${skipped === 1 ? 'telt' : 'tellen'} niet opnieuw.` : ''));
+  function reopen(id) {
+    const g = state.goals.find((x) => x.id === id); if (!g) return;
+    g.completedAt = null; g.done = Math.max(0, g.target - 1);
+    toast(`“${g.name}” weer geopend.`);
     persist();
-    setTimeout(render, 61000);
-    return made.map((e) => e.id);
   }
-  // Na een tik loopt het vakje in de ingestelde tijd leeg; nog een tik in die tijd annuleert.
-  const flashing = (key) => { const f = state.flash[key]; return f && f.end > Date.now() ? f : null; };
-  function startFlash(key) {
-    const dur = state.tickSecs * 1000; if (!dur) return;
-    const now = Date.now(); state.flash[key] = { start: now, dur, end: now + dur, ids: [] };
-    setTimeout(() => { if (state.flash[key] && state.flash[key].end <= Date.now() + 30) { delete state.flash[key]; render(); } }, dur + 15);
-  }
-  // Aanvragen: start op 1-7 punten, elke voorbije dag 1 punt minder, nooit onder 1.
-  function daysSince(dk) {
-    const [y, m, d] = String(dk).split('-').map(Number), [ty, tm, td] = state.today.split('-').map(Number);
-    return Math.max(0, Math.round((new Date(ty, tm - 1, td) - new Date(y, m - 1, d)) / 864e5));
-  }
-  const reqPoints = (r) => Math.max(1, r.points - daysSince(r.created));
-  function doRequest(r, who) {
-    const pts = reqPoints(r);
-    const made = makeEntries({ id: 'req-' + r.id, name: r.name, points: pts }, who, Date.now()).map((e) => ({ ...e, req: true }));
-    state.weekLog.push(...made);
-    r.done = true;
-    toast(who === 'both' ? `Samen gedaan: jullie krijgen ieder ${pt(Math.floor(pts / 2))}.` : `${state.names[who]} krijgt ${pt(pts)} voor de aanvraag.`);
-    persist();
-    setTimeout(render, 61000);
-    return made.map((e) => e.id);
-  }
-  function tick(key, add) {
-    const f = flashing(key);
-    if (f) {
-      delete state.flash[key];
-      state.weekLog = state.logs[state.cur.key] = state.weekLog.filter((e) => !f.ids.includes(e.id));
-      const m = key.match(/^r:(.+)\|/); if (m) { const r = state.requests.find((x) => x.id === m[1]); if (r) r.done = false; }
-      toast('Geannuleerd.'); persist(); return;
-    }
-    startFlash(key);
-    const ids = add();
-    if (!ids.length) delete state.flash[key]; else if (state.flash[key]) state.flash[key].ids = ids;
-    if (!ids.length) render();
-  }
-  function fillHtml(key) {
-    const f = flashing(key); if (!f) return '';
-    const span = (c) => `<span class="fill ${c}" style="animation-duration:${f.dur}ms;animation-delay:-${Date.now() - f.start}ms"></span>`;
-    return span('') + (key.endsWith('|both') ? span('r') : '');
-  }
-  const flashCls = (key) => { const f = flashing(key); return f ? 'flash' + (Date.now() - f.start < 200 ? ' flash-pop' : '') : ''; };
 
-  function closeGroups(ids) {
-    const bodies = RM || route() !== '' ? [] : ids.map((id) => $('app').querySelector(`[data-gsec="${CSS.escape(id)}"] .g-body`)).filter(Boolean);
-    const done = () => { ids.forEach((id) => delete state.open[id]); render(); };
-    if (!bodies.length) return done();
-    bodies.forEach((b) => {
-      b.style.overflow = 'hidden';
-      b.animate([{ height: b.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0, marginTop: '-12px' }], { duration: 240, easing: 'cubic-bezier(.4, 0, .8, .4)', fill: 'forwards' });
-      const tw = b.parentNode.querySelector('.tw'); if (tw) tw.style.transform = 'rotate(-90deg)';
-    });
-    setTimeout(done, 235);
-  }
-  function toggleGroup(id) {
-    if (state.open[id]) closeGroups([id]);
-    else { state.open[id] = true; state.justOpened = id; render(); }
-    armClose();
-  }
-  let closeTimer = null;
-  function armClose() {
-    clearTimeout(closeTimer);
-    if (state.autoClose > 0 && Object.keys(state.open).length) closeTimer = setTimeout(() => closeGroups(Object.keys(state.open)), state.autoClose * 1000);
-  }
-  document.addEventListener('pointerdown', armClose, true);
-  function commitOrder() {
-    $('app').querySelectorAll('[data-drag="group"]').forEach((n, i) => { const g = state.groups.find((x) => x.id === n.dataset.id); if (g) g.order = i; });
-    let n = 0;
-    $('app').querySelectorAll('[data-tasklist]').forEach((list) => list.querySelectorAll('[data-drag="task"]').forEach((r) => {
-      const t = state.tasks.find((x) => x.id === r.dataset.id); if (t) { t.group = list.dataset.gid; t.order = n++; }
-    }));
-    persist();
-  }
-  function deleteTask(id) { state.tasks = state.tasks.filter((t) => t.id !== id); persist(); }
-  function saveNames(names) { state.names = names; persist(); }
-  function savePin(pin) { state.pin = pin; persist(); }
   function exportData() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' }));
-    a.download = `huishoudpunten-${state.today}.json`;
+    a.download = `persoonlijkedoelen-${dayKey(new Date())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
@@ -507,12 +266,14 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
     r.onload = () => {
       try {
         const d = JSON.parse(r.result);
-        if (!d || !Array.isArray(d.tasks) || typeof d.logs !== 'object') throw 0;
+        if (!d || !Array.isArray(d.goals)) throw 0;
         apply(d); persist(); toast('Back-up teruggezet.');
-      } catch (e) { toast('Dit bestand is geen geldige back-up van Huishoudpunten.'); }
+      } catch (e) { toast('Dit bestand is geen geldige back-up van Persoonlijke Doelen.'); }
     };
     r.readAsText(file);
   }
+
+  /* ---------- pincode ---------- */
   function pressKey(k) {
     state.pinMsg = '';
     if (k === 'back') state.entry = state.entry.slice(0, -1);
@@ -522,11 +283,89 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
       state.entry = '';
       if (step === 'enter') { if (e === state.pin) state.unlocked = true; else state.pinMsg = 'Onjuiste pincode. Probeer het opnieuw.'; }
       else if (step === 'set') { state.pinFirst = e; state.pinStep = 'confirm'; }
-      else if (e === state.pinFirst) { state.pinStep = null; state.unlocked = true; savePin(e); toast('Pincode opgeslagen.'); }
+      else if (e === state.pinFirst) { state.pinStep = null; state.unlocked = true; state.pin = e; persist(); toast('Pincode opgeslagen.'); return; }
       else { state.pinStep = 'set'; state.pinMsg = 'De pincodes komen niet overeen. Begin opnieuw.'; }
     }
     render();
   }
+  const padOpen = () => route() === 'beheer' && state.cfgReady && (state.pinStep || !state.pin || !state.unlocked);
+
+  /* ---------- schermen ---------- */
+  function viewGoals() {
+    const act = activeGoals(), done = doneGoals();
+    const week = weekInfo(new Date());
+    const thisWeek = done.filter((g) => weekInfo(new Date(g.completedAt)).key === week.key).length;
+    const steps = state.goals.reduce((n, g) => n + g.done, 0);
+    const chips = `<div class="sum">
+      <div class="chip"><b>${act.length}</b><span>bezig</span></div>
+      <div class="chip"><b>${thisWeek}</b><span>deze week</span></div>
+      <div class="chip"><b>${steps}</b><span>totaal stappen</span></div>
+    </div>`;
+    const card = (g, i) => {
+      const pct = Math.round((g.done / g.target) * 100);
+      const full = g.done >= g.target;
+      return `<article class="goal ${full ? 'full' : ''} pop" style="--gc:${colorOf(g)};--i:${i + 1}">
+        <div class="g-top"><span class="dot"></span><div class="g-name">${esc(g.name)}</div><div class="pill">${g.done}/${g.target}</div></div>
+        <div class="track" role="progressbar" aria-valuenow="${g.done}" aria-valuemin="0" aria-valuemax="${g.target}" aria-label="Voortgang van ${esc(g.name)}"><i class="${state.lastDone === g.id ? 'bump' : ''}" style="width:${Math.max(pct, 3)}%"></i></div>
+        <div class="g-foot"><span class="cnt">${full ? 'Compleet!' : `Nog ${g.target - g.done} ${g.target - g.done === 1 ? 'stap' : 'stappen'}`}</span>
+          <button class="add-btn" data-act="step" data-id="${esc(g.id)}" aria-label="Stap erbij voor ${esc(g.name)}">${full ? '✓ Behaald' : '+1 stap'}</button></div>
+      </article>`;
+    };
+    const doneRows = done.map((g) => `<div class="hrow"><span class="badge" aria-hidden="true">✓</span><span class="grow">${esc(g.name)}</span><span class="time">${dateLabel(g.completedAt)}</span><button class="btn" data-act="reopen" data-id="${esc(g.id)}">Opnieuw openen</button></div>`).join('');
+    state.lastDone = null;
+    return `${chips}
+      <section class="stack" style="gap:12px">
+        <div class="sec-head"><h2>Bezig</h2><p>Tik op +1 stap telkens je vordering maakt</p></div>
+        ${!state.ready ? '<div class="list"><div class="empty">Doelen laden…</div></div>'
+          : act.length ? `<div class="goals">${act.map(card).join('')}</div>`
+          : '<div class="list"><div class="empty">Nog geen doelen. Voeg ze toe onder <a href="#beheer">Beheer</a>.</div></div>'}
+      </section>
+      <section class="stack" style="gap:12px">
+        <div class="sec-head"><h2>Behaald</h2><p>${done.length ? 'Net iets incorrect? Je kunt een doel weer openen.' : 'Je eerste doel wacht op jou'}</p></div>
+        ${done.length ? `<div class="list">${doneRows}</div>` : ''}
+      </section>`;
+  }
+
+  function weekChart() {
+    const now = new Date();
+    const cur = weekInfo(now).mon;
+    const weeks = Array.from({ length: 8 }, (_, i) => addDays(cur, -(7 - i) * 7));
+    const counts = weeks.map((mon) => {
+      const end = addDays(mon, 7).getTime();
+      return doneGoals().filter((g) => g.completedAt >= mon.getTime() && g.completedAt < end).length;
+    });
+    const max = Math.max(1, ...counts);
+    const W = 560, H = 220, L = 26, R = 8, T = 24, B = 30, pw = W - L - R, ph = H - T - B;
+    const band = pw / 8, bw = Math.min(38, band * 0.55);
+    const y = (v) => T + ph - (v / max) * ph;
+    let s = '';
+    for (let v = 0; v <= max; v += Math.max(1, Math.ceil(max / 4))) {
+      s += `<line class="${v ? 'grid' : 'base'}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    }
+    weeks.forEach((mon, i) => {
+      const cx = L + band * i + band / 2, h = (counts[i] / max) * ph, yy = y(counts[i]), r = Math.min(5, h);
+      if (counts[i] > 0) {
+        s += `<path class="bar" d="M${cx - bw / 2},${T + ph}V${yy + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${T + ph}z"/>`;
+        s += `<text class="val" x="${cx}" y="${yy - 6}" text-anchor="middle">${counts[i]}</text>`;
+      }
+      s += `<text x="${cx}" y="${H - 10}" text-anchor="middle">${mon.getDate()} ${MONTHS[mon.getMonth()]}</text>`;
+    });
+    return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Behaalde doelen per week">${s}</svg></div>`;
+  }
+
+  function viewHistory() {
+    const done = doneGoals();
+    if (!done.length) return `<div class="sec-head"><h2>Terugkijken</h2></div><div class="list"><div class="empty">Nog geen behaalde doelen. Houd vol en kom snel terug!</div></div>`;
+    const total = done.length;
+    const thisMonth = done.filter((g) => { const d = new Date(g.completedAt), n = new Date(); return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }).length;
+    const rows = done.map((g) => `<div class="hrow"><span class="badge" aria-hidden="true">✓</span><span class="grow">${esc(g.name)}</span><span class="time">${dateLabel(g.completedAt)}</span></div>`).join('');
+    return `
+      <div class="sec-head"><h2>Terugkijken</h2><p>Al je behaalde doelen op een rij</p></div>
+      <div class="alltime"><div class="chip">🏆 <b>${total}</b> ${total === 1 ? 'doel' : 'doelen'} behaald</div><div class="chip">📅 <b>${thisMonth}</b> deze maand</div></div>
+      <div class="panel"><h3>Per week</h3>${weekChart()}</div>
+      <div class="list">${rows}</div>`;
+  }
+
   function pinPad(title, sub, cancel) {
     const dots = [0, 1, 2, 3].map((i) => `<i class="${i < state.entry.length ? 'on' : ''}"></i>`).join('');
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => `<button data-act="key" data-k="${k}">${k}</button>`).join('');
@@ -538,253 +377,30 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
       ${cancel ? '<button class="btn" data-act="pin-cancel">Annuleren</button>' : ''}
     </section>`;
   }
-  const padOpen = () => route() === 'beheer' && state.cfgReady && (state.pinStep || !state.pin || !state.unlocked);
-
-  /* ---------- schermen ---------- */
-  function viewToday() {
-    const t = totals(state.weekLog), lead = leader(t), diff = Math.abs(t.p1 - t.p2);
-    const todayLog = state.weekLog.filter((e) => e.day === state.today).sort((a, b) => b.ts - a.ts);
-    const tt = totals(todayLog);
-    const prevT = state.lastTotals, newLead = state.lastLead !== lead;
-    state.lastTotals = t; state.lastLead = lead;
-    const player = (p) => `
-      <div class="pl ${p} ${lead === p ? 'lead' : ''} ${lead === p && newLead ? 'new' : ''}">
-        <div class="crown">${lead === p ? CROWN : ''}</div>
-        <div class="name"><span class="dot"></span><span>${esc(state.names[p])}</span></div>
-        <div class="pts ${prevT && prevT[p] !== t[p] ? 'bump' : ''}">${t[p]}</div>
-        <div class="sub">vandaag +${tt[p]}</div>
-      </div>`;
-    const mid = lead
-      ? `<b>${esc(state.names[lead])} loopt voorop</b>met ${pt(diff)} verschil`
-      : (t.p1 + t.p2 === 0 ? '<b>Nieuwe week</b>nog geen punten' : '<b>Gelijkspel</b>allebei evenveel punten');
-    const sum = t.p1 + t.p2;
-    const btn = (task, p) => {
-      const both = p === 'both';
-      const n = todayLog.filter((e) => e.task === task.id && (both ? e.together && e.who === 'p1' : !e.together && e.who === p)).length;
-      const label = both ? 'Samen' : state.names[p];
-      const key = `t:${task.id}|${p}`;
-      return `<button class="${p} ${n ? 'done' : ''} ${flashCls(key)}" data-act="do" data-task="${esc(task.id)}" data-who="${p}" data-key="${esc(key)}" aria-label="${both ? 'Samen gedaan' : esc(label) + ' deed'}: ${esc(task.name)}">
-        ${fillHtml(key)}${both ? '' : '<span class="dot"></span>'}<span class="n">${esc(label)}</span>${n ? `<span class="cnt">✓${n > 1 ? ' ×' + n : ''}</span>` : ''}</button>`;
-    };
-    const cards = (list, pop) => `<div class="tasks">${list.map((task, i) => `<article class="task ${pop ? 'pop' : ''}" style="--i:${i + 1}"><div class="t-top"><div class="t-name">${esc(task.name)}</div><div class="pill">${pt(task.points)}</div></div>
-        <div class="who">${btn(task, 'p1')}${btn(task, 'both')}${btn(task, 'p2')}</div></article>`).join('')}</div>`;
-    const loose = tasksIn(''), groups = sortedGroups();
-    const groupHtml = groups.map((g) => {
-      const ts = tasksIn(g.id), open = !!state.open[g.id], sumPts = ts.reduce((n, t) => n + t.points, 0);
-      const all = (p) => {
-        const both = p === 'both';
-        const done = ts.length && ts.every((t) => todayLog.some((e) => e.task === t.id && (both ? e.together : !e.together && e.who === p)));
-        const label = both ? 'Samen' : state.names[p];
-        const key = `g:${g.id}|${p}`;
-        return `<button class="${p} ${done ? 'done' : ''} ${flashCls(key)}" data-act="doall" data-group="${esc(g.id)}" data-who="${p}" data-key="${esc(key)}" aria-label="${both ? 'Samen alles gedaan' : esc(label) + ' deed alles'} in ${esc(g.name)}">
-          ${fillHtml(key)}${both ? '' : '<span class="dot"></span>'}<span class="n">${esc(label)}</span>${done ? '<span class="cnt">✓</span>' : ''}</button>`;
-      };
-      const pop = state.justOpened === g.id;
-      return `<section class="group" data-gsec="${esc(g.id)}"><div class="g-head">
-          <button class="g-toggle" data-act="toggle" data-id="${esc(g.id)}" aria-expanded="${open}"><span class="tw" aria-hidden="true">▾</span><span class="g-name">${esc(g.name)}</span></button>
-          <div class="pill">${ts.length} ${ts.length === 1 ? 'taak' : 'taken'} · ${pt(sumPts)}</div></div>
-        ${!open ? '' : `<div class="g-body">${ts.length ? `<div class="g-all ${pop ? 'pop' : ''}"><span>Hele map in één keer</span><div class="who">${all('p1')}${all('both')}${all('p2')}</div></div>${cards(ts, pop)}`
-          : '<div class="empty">Nog geen taken in deze map. Zet ze erin via Beheer.</div>'}</div>`}</section>`;
-    }).join('');
-    const taskHtml = (loose.length ? cards(loose) : '') + groupHtml;
-    const visReq = state.requests.filter((r) => !r.done || ['p1', 'both', 'p2'].some((p) => flashing(`r:${r.id}|${p}`)));
-    const reqBtn = (r, p) => {
-      if (p === r.by) return `<span class="req-self"><span class="n">${esc(state.names[p])}</span><small>vroeg erom</small></span>`;
-      const key = `r:${r.id}|${p}`, both = p === 'both', label = both ? 'Samen' : state.names[p];
-      return `<button class="${p} ${flashCls(key)}" data-act="req-do" data-req="${esc(r.id)}" data-who="${p}" data-key="${esc(key)}" aria-label="${both ? 'Samen gedaan' : esc(label) + ' deed'}: ${esc(r.name)}">
-        ${fillHtml(key)}${both ? '' : '<span class="dot"></span>'}<span class="n">${esc(label)}</span></button>`;
-    };
-    const reqCards = visReq.map((r) => {
-      const cur = reqPoints(r), d = daysSince(r.created);
-      const ago = d === 0 ? 'vandaag' : d === 1 ? 'gisteren' : `${d} dagen geleden`;
-      return `<article class="task req"><div class="t-top"><div class="t-name">${esc(r.name)}</div><div class="pill">${pt(cur)}</div></div>
-        <div class="req-meta">Gevraagd door <b>${esc(state.names[r.by])}</b>, ${ago} · ${cur > 1 ? `morgen nog ${pt(cur - 1)}` : 'blijft op 1 punt staan'}</div>
-        <div class="who">${reqBtn(r, 'p1')}${reqBtn(r, 'both')}${reqBtn(r, 'p2')}</div>
-        <div class="req-foot">${state.confirmReq === r.id
-          ? `Aanvraag intrekken? <button class="btn solid-danger" data-act="req-del-yes" data-req="${esc(r.id)}">Intrekken</button><button class="btn" data-act="req-del-no">Nee</button>`
-          : `<button class="linkbtn" data-act="req-del" data-req="${esc(r.id)}">Aanvraag intrekken</button>`}</div></article>`;
-    }).join('');
-    const rf = state.reqForm;
-    const reqForm = !rf ? '' : `<form class="panel req-form pop" id="reqform">
-        <h3>Taak aanvragen</h3>
-        <div class="field"><label>Wie vraagt het aan?</label><div class="seg">${PIDS.map((p) => `<button type="button" class="${p} ${rf.by === p ? 'on' : ''}" data-act="req-by" data-who="${p}" aria-pressed="${rf.by === p}"><span class="dot"></span>${esc(state.names[p])}</button>`).join('')}</div></div>
-        <div class="row2"><div class="field" style="flex:1 1 240px"><label for="req-name">Wat moet er gebeuren?</label><input type="text" id="req-name" data-keep maxlength="60" placeholder="Bijvoorbeeld: vuilniszak buiten zetten"></div>
-        <div class="field" style="flex:none"><label>Punten (max 7)</label><div class="step"><button type="button" data-act="req-pts" data-d="-1" aria-label="Minder punten">−</button><output>${rf.points}</output><button type="button" data-act="req-pts" data-d="1" aria-label="Meer punten">+</button></div></div></div>
-        <div class="hint-line">Elke dag dat de aanvraag blijft staan gaat er 1 punt af, tot hij op 1 punt blijft staan. Hij verdwijnt pas als hij is afgevinkt.</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="submit">Aanvragen</button><button type="button" class="btn" data-act="req-cancel">Annuleren</button></div>
-      </form>`;
-    const reqHtml = `<section class="stack" style="gap:12px">
-        <div class="sec-head"><h2>Aanvragen</h2>${rf ? '' : '<button class="btn primary" data-act="req-new">+ Taak aanvragen</button>'}</div>
-        ${reqForm}
-        ${reqCards ? `<div class="tasks">${reqCards}</div>` : rf ? '' : '<div class="hint-line">Geen openstaande aanvragen.</div>'}
-      </section>`;
-    const logRows = todayLog.filter((e) => !(e.pair && e.who === 'p2')).map((e) => {
-      const d = new Date(e.ts);
-      return `<div class="row ${e.pair ? '' : e.who} ${Date.now() - e.ts < 350 ? 'row-in' : ''}"><span class="time">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="dot ${e.pair ? 'duo' : ''}"></span>
-        <span class="grow"><b>${e.pair ? 'Samen' : esc(state.names[e.who] || '?')}</b> · ${esc(e.name)}</span><span class="plus">+${e.points}${e.pair ? ' ieder' : ''}</span>
-        ${Date.now() - e.ts < 60000 ? `<button class="btn" data-act="undo" data-id="${esc(e.id)}">Ongedaan maken</button>` : ''}</div>`;
-    }).join('');
-    return `
-      <section class="score" aria-label="Stand van deze week">
-        <div class="duel">${player('p1')}<div class="mid">${mid}</div>${player('p2')}</div>
-        <div class="balance ${sum ? '' : 'empty'}"><i class="p1" style="flex-grow:${sum ? t.p1 : 1}"></i><i class="p2" style="flex-grow:${sum ? t.p2 : 1}"></i></div>
-      </section>
-      ${reqHtml}
-      <section class="stack" style="gap:12px">
-        <div class="sec-head"><h2>Taken</h2><p>${groups.length ? 'Tik op een map om hem te openen, en dan op wie de taak deed' : 'Tik op wie de taak heeft gedaan'}</p></div>
-        ${!state.ready ? '<div class="list"><div class="empty">Taken laden…</div></div>'
-          : taskHtml ? taskHtml
-          : '<div class="list"><div class="empty">Nog geen taken. Voeg ze toe onder <a href="#beheer">Beheer</a>.</div></div>'}
-      </section>
-      <section class="stack" style="gap:12px">
-        <div class="sec-head"><h2>Vandaag gedaan</h2><p>Verkeerd getikt? Een minuut lang kun je het hier ongedaan maken, daarna via <a href="#beheer">Beheer</a>.</p></div>
-        <div class="list">${logRows || '<div class="empty">Vandaag is er nog niets afgevinkt.</div>'}</div>
-      </section>`;
-  }
-
-  function dayChart(log, mon, sel) {
-    const vals = DAYS.map(() => ({ p1: 0, p2: 0 }));
-    const keys = DAYS.map((_, i) => dayKey(addDays(mon, i)));
-    for (const e of log) { const i = keys.indexOf(e.day); if (i >= 0 && e.who in vals[i]) vals[i][e.who] += e.points || 0; }
-    const max = Math.max(1, ...vals.flatMap((v) => [v.p1, v.p2]));
-    const step = [1, 2, 5, 10, 20, 50, 100].find((s) => max / s <= 5) || 200;
-    const top = Math.ceil(max / step) * step;
-    const W = 700, H = 270, L = 34, R = 8, T = 22, B = 34, pw = W - L - R, ph = H - T - B;
-    const y = (v) => T + ph - (v / top) * ph;
-    const band = pw / 7, bw = Math.min(30, band * 0.3);
-    let s = '';
-    for (let v = 0; v <= top; v += step) {
-      s += `<line class="${v ? 'grid' : 'base'}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-    }
-    s = keys.map((k, i) => `<rect class="daycol ${k === sel ? 'sel' : ''}" x="${L + band * i + 3}" y="4" width="${band - 6}" height="${H - 8}" rx="10" data-day="${k}"/>`).join('') + s;
-    vals.forEach((v, i) => {
-      const cx = L + band * i + band / 2;
-      PIDS.forEach((p, k) => {
-        const x = k === 0 ? cx - bw - 1 : cx + 1, h = (v[p] / top) * ph, yy = y(v[p]), r = Math.min(4, h);
-        const tip = `${DAYS[i]} ${addDays(mon, i).getDate()} ${MONTHS[addDays(mon, i).getMonth()]} · ${state.names[p]}: ${pt(v[p])}`;
-        if (v[p] > 0) {
-          s += `<path class="bar ${p}" d="M${x},${T + ph}V${yy + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${T + ph}z"/>`;
-          s += `<text class="val" x="${x + bw / 2}" y="${yy - 6}" text-anchor="middle">${v[p]}</text>`;
-        }
-        s += `<rect class="hit" x="${x - 1}" y="${T}" width="${bw + 2}" height="${ph}" data-day="${keys[i]}" data-tip="${esc(tip)}" data-tx="${(x + bw / 2) / W}" data-ty="${(v[p] > 0 ? yy - 22 : T + ph - 8) / H}"/>`;
-      });
-      s += `<text style="pointer-events:none" class="${keys[i] === state.today ? 'today' : ''}" x="${cx}" y="${H - 12}" text-anchor="middle">${DAYS[i]} ${addDays(mon, i).getDate()}</text>`;
-    });
-    return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Punten per dag per persoon">${s}</svg></div>`;
-  }
-
-  function viewHistory() {
-    if (state.hist) return viewWeek(state.hist);
-    const map = { [state.cur.key]: totals(state.weekLog) };
-    for (const k of Object.keys(state.logs)) if (state.logs[k].length) map[k] = totals(state.logs[k]);
-    const keys = Object.keys(map).sort().reverse();
-    const wins = { p1: 0, p2: 0 };
-    for (const k of keys) if (k !== state.cur.key) { const l = leader(map[k]); if (l) wins[l]++; }
-    const rows = keys.map((k) => {
-      const w = weekFromKey(k), t = map[k], l = leader(t);
-      const sc = (p) => `<span class="sc ${p}"><span class="dot"></span><b>${t[p] || 0}</b><span class="nm">${esc(state.names[p])}</span>${l === p ? CROWN : ''}</span>`;
-      return `<button class="weekrow" data-act="open" data-key="${k}"><span class="wk"><b>Week ${w.week}${k === state.cur.key ? ' · nu bezig' : ''}</b><span>${rangeLabel(w.mon)} ${w.year}</span></span>${sc('p1')}${sc('p2')}<span class="chev" aria-hidden="true">›</span></button>`;
-    }).join('');
-    return `
-      <div class="sec-head"><h2>Terugkijken</h2><p>Tik op een week voor de grafieken</p></div>
-      <div class="alltime">${PIDS.map((p) => `<div class="chip ${p}">${CROWN}<b>${wins[p]}</b> ${wins[p] === 1 ? 'week' : 'weken'} gewonnen door ${esc(state.names[p])}</div>`).join('')}</div>
-      <div class="list">${rows}</div>`;
-  }
-
-  function viewWeek(key) {
-    const w = weekFromKey(key), isCur = key === state.cur.key;
-    const log = isCur ? state.weekLog : state.histLog;
-    const head = `<div class="sec-head"><h2>Week ${w.week} <span style="color:var(--muted);font-weight:500">· ${rangeLabel(w.mon)} ${w.year}</span></h2>
-      <button class="btn" data-act="back">‹ Alle weken</button></div>`;
-    if (!log) return head + '<div class="list"><div class="empty">Week laden…</div></div>';
-    const t = totals(log), l = leader(t), mx = Math.max(1, t.p1, t.p2);
-    const legend = `<div class="legend">${PIDS.map((p) => `<span class="${p}"><span class="dot"></span>${esc(state.names[p])}</span>`).join('')}</div>`;
-    const tot = PIDS.map((p) => `<div class="nm">${esc(state.names[p])}${l === p ? CROWN : ''}</div><div class="track ${p}"><i style="width:${(t[p] / mx) * 82}%"></i><b>${t[p]}</b></div>`).join('');
-    const per = {};
-    for (const e of log) { const r = per[e.name] || (per[e.name] = { p1: 0, p2: 0, pts: 0 }); if (e.who in r) r[e.who]++; r.pts += e.points || 0; }
-    const names = Object.keys(per).sort((a, b) => per[b].pts - per[a].pts);
-    const table = names.length ? `<div class="tablewrap"><table><thead><tr><th>Taak</th><th class="num">${esc(state.names.p1)}</th><th class="num">${esc(state.names.p2)}</th><th class="num">Punten</th></tr></thead>
-      <tbody>${names.map((n) => `<tr><td>${esc(n)}</td><td class="num">${per[n].p1}×</td><td class="num">${per[n].p2}×</td><td class="num">${per[n].pts}</td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="empty">Deze week is er niets afgevinkt.</div>';
-    const verdict = l ? `${esc(state.names[l])} ${isCur ? 'loopt voorop' : 'won'} met ${pt(Math.abs(t.p1 - t.p2))} verschil` : (t.p1 + t.p2 ? 'Gelijkspel' : 'Geen punten deze week');
-    const dkeys = DAYS.map((_, i) => dayKey(addDays(w.mon, i))), di = dkeys.indexOf(state.histDay);
-    let detail = '<div class="hint-line">Tik op een dag in de grafiek om te zien wat jullie die dag allebei hebben gedaan.</div>';
-    if (di >= 0) {
-      const dd = addDays(w.mon, di), dl = log.filter((e) => e.day === state.histDay).sort((a, b) => a.ts - b.ts), dt = totals(dl);
-      const col = (p) => {
-        const items = dl.filter((e) => e.who === p).map((e) => { const d = new Date(e.ts);
-          return `<div class="it"><span class="time">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="grow">${esc(e.name)}${e.req ? '<span class="tag">aanvraag</span>' : ''}${e.together ? '<span class="tag">samen</span>' : ''}</span><b>+${e.points}</b></div>`; }).join('');
-        return `<div class="daycol-p ${p}"><div class="hd"><span>${esc(state.names[p])}</span><b>${pt(dt[p])}</b></div>${items || '<div class="none">Niets afgevinkt</div>'}</div>`;
-      };
-      detail = `<div class="daydetail ${state.dayPop ? 'pop' : ''}"><h4>${FULLDAYS[di]} ${dd.getDate()} ${MONTHS[dd.getMonth()]}</h4><div class="daycols">${col('p1')}${col('p2')}</div></div>`;
-    }
-    state.dayPop = false;
-    return `${head}
-      <div class="panel"><h3>Punten per dag</h3>${legend}${dayChart(log, w.mon, di >= 0 ? state.histDay : null)}${detail}</div>
-      <div class="two">
-        <div class="panel"><h3>Hele week</h3><div class="tot">${tot}</div><div style="color:var(--ink-2)">${verdict}</div></div>
-        <div class="panel"><h3>Wie deed wat</h3>${table}</div>
-      </div>`;
-  }
 
   function viewAdmin() {
-    const taskRow = (t) => state.confirmDel === t.id
-      ? `<div class="row arow"><span class="grow">“${esc(t.name)}” verwijderen? Eerder verdiende punten blijven staan.</span>
-          <button class="btn solid-danger" data-act="del-yes" data-id="${esc(t.id)}">Verwijderen</button><button class="btn" data-act="del-no">Annuleren</button></div>`
-      : `<div class="row arow" data-drag="task" data-id="${esc(t.id)}"><button class="grip" data-grip id="grip-${esc(t.id)}" aria-label="${esc(t.name)} verplaatsen: sleep, of gebruik pijl omhoog en omlaag">${GRIP}</button>
-          <input type="text" id="tn-${esc(t.id)}" data-task="${esc(t.id)}" value="${esc(t.name)}" maxlength="60" aria-label="Naam van de taak">
-          <div class="step" aria-label="Punten"><button data-act="pts" data-id="${esc(t.id)}" data-d="-1" aria-label="Minder punten">−</button><output>${t.points}</output><button data-act="pts" data-id="${esc(t.id)}" data-d="1" aria-label="Meer punten">+</button></div>
-          <button class="btn danger" data-act="del" data-id="${esc(t.id)}">Verwijderen</button></div>`;
-    const taskList = (gid) => `<div class="list tasklist" data-tasklist data-gid="${esc(gid)}">${tasksIn(gid).map(taskRow).join('')}<div class="empty drop-hint">Sleep een taak hierheen</div></div>`;
-    const blocks = `<div class="block" data-block><div class="b-head"><b>Losse taken</b><span class="hint">niet in een map</span></div>${taskList('')}</div>`
-      + sortedGroups().map((g) => `<div class="block" data-block data-drag="group" data-id="${esc(g.id)}"><div class="b-head">${state.confirmDelG === g.id
-        ? `<span class="grow" style="flex:1 1 200px">Map “${esc(g.name)}” verwijderen? De taken blijven bestaan als losse taken.</span><button class="btn solid-danger" data-act="gdel-yes" data-id="${esc(g.id)}">Verwijderen</button><button class="btn" data-act="gdel-no">Annuleren</button>`
-        : `<button class="grip" data-grip id="grip-${esc(g.id)}" aria-label="Map ${esc(g.name)} verplaatsen: sleep, of gebruik pijl omhoog en omlaag">${GRIP}</button>
-           <input type="text" id="gn-${esc(g.id)}" data-gname="${esc(g.id)}" value="${esc(g.name)}" maxlength="40" aria-label="Naam van de map">
-           <button class="btn danger" data-act="gdel" data-id="${esc(g.id)}">Map verwijderen</button>`}</div>${taskList(g.id)}</div>`).join('');
     if (!state.cfgReady) return '<div class="list"><div class="empty">Beheer laden…</div></div>';
-    const wkeys = [...new Set([state.cur.key, ...Object.keys(state.logs).filter((k) => state.logs[k].length)])].sort().reverse();
-    const fk = wkeys.includes(state.fixWeek) ? state.fixWeek : state.cur.key;
-    const fixRows = (state.logs[fk] || []).filter((e) => !(e.pair && e.who === 'p2')).sort((a, b) => b.ts - a.ts).map((e) => {
-      const d = new Date(e.ts), [yy, mm, dd] = String(e.day).split('-').map(Number), day = new Date(yy, mm - 1, dd), other = e.who === 'p1' ? 'p2' : 'p1';
-      return `<div class="row arow ${e.pair ? '' : e.who}"><span class="time">${DAYS[(day.getDay() + 6) % 7]} ${dd} ${MONTHS[mm - 1]} · ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="dot ${e.pair ? 'duo' : ''}"></span>
-        <span class="grow"><b>${e.pair ? 'Samen' : esc(state.names[e.who] || '?')}</b> · ${esc(e.name)}</span><span class="plus">+${e.points}${e.pair ? ' ieder' : ''}</span>
-        ${e.pair ? '' : `<button class="btn" data-act="fix-swap" data-id="${esc(e.id)}">Naar ${esc(state.names[other])}</button>`}
-        <button class="btn danger" data-act="fix-del" data-id="${esc(e.id)}">Verwijderen</button></div>`;
-    }).join('');
-    const fix = `<div class="stack" style="gap:12px"><div class="sec-head"><h3>Afgevinkte taken corrigeren</h3>
-        <select id="fix-week" aria-label="Week">${wkeys.map((k) => { const w = weekFromKey(k); return `<option value="${k}" ${k === fk ? 'selected' : ''}>Week ${w.week} · ${rangeLabel(w.mon)} ${w.year}${k === state.cur.key ? ' (nu)' : ''}</option>`; }).join('')}</select></div>
-        <div class="list">${fixRows || '<div class="empty">In deze week is niets afgevinkt.</div>'}</div></div>`;
     if (state.pinStep === 'confirm') return pinPad('Herhaal de pincode', 'Voer dezelfde 4 cijfers nog een keer in.', !!state.pin);
     if (state.pinStep === 'set' || !state.pin) return pinPad(state.pin ? 'Kies een nieuwe pincode' : 'Kies een pincode voor Beheer', 'Vanaf nu is Beheer alleen te openen met deze 4 cijfers.', !!state.pin);
     if (!state.unlocked) return pinPad('Beheer is vergrendeld', 'Voer de pincode van 4 cijfers in.', false);
+    const rows = [...state.goals].sort((a, b) => (a.order || 0) - (b.order || 0)).map((g) => state.confirmDel === g.id
+      ? `<div class="row arow"><span class="grow">“${esc(g.name)}” verwijderen?</span><button class="btn solid-danger" data-act="del-yes" data-id="${esc(g.id)}">Verwijderen</button><button class="btn" data-act="del-no">Annuleren</button></div>`
+      : `<div class="row arow"><input type="text" data-gname="${esc(g.id)}" value="${esc(g.name)}" maxlength="60" aria-label="Naam van het doel">
+          <div class="step" aria-label="Stappen"><button data-act="target" data-id="${esc(g.id)}" data-d="-1" aria-label="Minder stappen">−</button><output>${g.target}</output><button data-act="target" data-id="${esc(g.id)}" data-d="1" aria-label="Meer stappen">+</button></div>
+          <button class="btn danger" data-act="del" data-id="${esc(g.id)}">Verwijderen</button></div>`).join('');
     return `
       <div class="sec-head"><h2>Beheer</h2><p>Wijzigingen worden direct opgeslagen</p></div>
-      <div class="panel"><h3>Namen</h3><div class="names">
-        ${PIDS.map((p) => `<div class="field ${p}"><label for="name-${p}"><span class="dot"></span>Speler ${p[1]}</label><input type="text" id="name-${p}" data-name="${p}" value="${esc(state.names[p])}" maxlength="24"></div>`).join('')}
-      </div></div>
-      <div class="two">
-      <div class="panel"><h3>Nieuwe taak</h3><form class="addform" id="addform">
-        <div class="field"><label for="new-name">Naam</label><input type="text" id="new-name" data-keep maxlength="60" placeholder="Bijvoorbeeld: ramen lappen"></div>
-        <div class="field"><label for="new-group">Map</label><select id="new-group" data-keep style="min-height:48px"><option value="">Geen map</option>${sortedGroups().map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></div>
-        <div class="field" style="flex:none"><label>Punten</label><div class="step"><button type="button" data-act="newpts" data-d="-1" aria-label="Minder punten">−</button><output>${state.newPts}</output><button type="button" data-act="newpts" data-d="1" aria-label="Meer punten">+</button></div></div>
-        <button class="btn primary" type="submit" style="min-height:48px">Toevoegen</button>
+      <div class="panel"><h3>Nieuw doel</h3><form class="addform" id="addform">
+        <div class="field wide"><label for="new-name">Wat wil je bereiken?</label><input type="text" id="new-name" data-keep maxlength="60" placeholder="Bijvoorbeeld: 10 km hardlopen"></div>
+        <div class="field"><label>Aantal stappen</label><div class="step"><button type="button" data-act="newtarget" data-d="-1" aria-label="Minder stappen">−</button><output>${state.newTarget}</output><button type="button" data-act="newtarget" data-d="1" aria-label="Meer stappen">+</button></div></div>
+        <div class="field"><label>Kleur</label><div class="swatches" role="group" aria-label="Kies een kleur">${COLORS.map((c, i) => `<button type="button" class="${i === state.newColor ? 'on' : ''}" style="--sc:${c}" data-act="color" data-i="${i}" aria-label="Kleur ${i + 1}" aria-pressed="${i === state.newColor}"></button>`).join('')}</div></div>
+        <button class="btn primary" type="submit" style="min-height:48px;flex:1 1 100%">Doel toevoegen</button>
       </form></div>
-      <div class="panel"><h3>Nieuwe map</h3><form class="addform" id="groupform">
-        <div class="field"><label for="new-group-name">Naam</label><input type="text" id="new-group-name" data-keep maxlength="40" placeholder="Bijvoorbeeld: keuken"></div>
-        <button class="btn primary" type="submit" style="min-height:48px">Map toevoegen</button>
-      </form></div>
-      </div>
-      <div class="stack" style="gap:12px"><div class="sec-head"><h3>Taken en mappen</h3><p>Sleep aan de zes puntjes om de volgorde te wijzigen of een taak in een andere map te zetten</p></div>
-        ${blocks}</div>
-      ${fix}
-      <div class="panel"><h3>Aftik-timer</h3><div class="row" style="padding:0;border:0;flex-wrap:wrap"><label for="tick-secs" class="grow" style="color:var(--ink-2);flex:1 1 240px">Na een tik kleurt het vakje en loopt het in deze tijd leeg. Tik je in die tijd nog een keer op hetzelfde vakje, dan wordt de tik geannuleerd.</label>
-        <select id="tick-secs">${[[1, '1 seconde'], [2, '2 seconden'], [3, '3 seconden'], [5, '5 seconden'], [10, '10 seconden'], [0, 'Uit']].map(([v, l]) => `<option value="${v}" ${v === state.tickSecs ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      <div class="panel"><h3>Mappen vanzelf sluiten</h3><div class="row" style="padding:0;border:0;flex-wrap:wrap"><label for="auto-close" class="grow" style="color:var(--ink-2);flex:1 1 240px">Een geopende map op het hoofdscherm klapt weer dicht als er zo lang niets is aangetikt.</label>
-        <select id="auto-close">${[[15, '15 seconden'], [30, '30 seconden'], [60, '1 minuut'], [120, '2 minuten'], [300, '5 minuten'], [0, 'Nooit']].map(([v, l]) => `<option value="${v}" ${v === state.autoClose ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <div class="stack" style="gap:12px"><div class="sec-head"><h3>Alle doelen</h3><p>Naam aanpassen, stappen tellen of verwijderen</p></div>
+        <div class="list">${rows || '<div class="empty">Nog geen doelen.</div>'}</div></div>
       <div class="panel"><h3>Pincode</h3><div class="row" style="padding:0;border:0"><span class="grow" style="color:var(--ink-2)">Beheer vergrendelt weer zodra je naar een ander scherm gaat.</span>
         <button class="btn" data-act="pin-change">Pincode wijzigen</button></div></div>
-      <div class="panel"><h3>Back-up</h3><p style="margin:0;color:var(--ink-2)">Alle punten staan alleen in de browser van dit apparaat. Bewaar af en toe een back-up, of gebruik hem om naar een ander apparaat te verhuizen.</p>
+      <div class="panel"><h3>Back-up</h3><p style="margin:0;color:var(--ink-2)">Alles staat alleen in de browser van dit apparaat. Bewaar af en toe een back-up, of gebruik hem om naar een ander apparaat te verhuizen.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="export">Back-up downloaden</button>
         ${state.confirmImport ? '<span style="align-self:center">Dit vervangt alles op dit apparaat.</span><label class="btn solid-danger" for="import-file" style="display:flex;align-items:center;cursor:pointer">Bestand kiezen</label><button class="btn" data-act="import-no">Annuleren</button>' : '<button class="btn" data-act="import-ask">Back-up terugzetten</button>'}
         <input type="file" id="import-file" accept="application/json,.json" hidden></div></div>`;
@@ -792,186 +408,64 @@ body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 
   function route() { const h = location.hash.replace('#', ''); return h === 'terugkijken' || h === 'beheer' ? h : ''; }
   function render() {
-    if (state.dragging) return;
     const v = route();
     const act = document.activeElement, fid = act && act.id, pos = act && act.tagName === 'INPUT' ? [act.selectionStart, act.selectionEnd] : null;
     const keep = {}; document.querySelectorAll('[data-keep]').forEach((e) => { keep[e.id] = e.value; });
-    $('weeklabel').textContent = `Week ${state.cur.week} · ${rangeLabel(state.cur.mon)}`;
+    const w = weekInfo(new Date());
+    $('weeklabel').textContent = `Week ${w.key.split('-W')[1]} · ${new Date().getDate()} ${MONTHS[new Date().getMonth()]}`;
+    $('title').textContent = v === 'terugkijken' ? 'Terugkijken' : v === 'beheer' ? 'Beheer' : 'Persoonlijke Doelen';
     document.querySelectorAll('nav a').forEach((a) => a.dataset.view === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    $('app').innerHTML = v === 'beheer' ? viewAdmin() : v === 'terugkijken' ? viewHistory() : viewToday();
+    $('app').innerHTML = v === 'beheer' ? viewAdmin() : v === 'terugkijken' ? viewHistory() : viewGoals();
     for (const id in keep) if ($(id)) $(id).value = keep[id];
-    const vkey = v + '|' + (state.hist || '') + '|' + (v === 'beheer' ? `${!!padOpen()}${state.pinStep || ''}` : '');
-    if (vkey !== state.lastView) {
-      if (state.lastView !== undefined && !RM) $('app').animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: SPRING });
-      state.lastView = vkey;
-    }
-    if (state.justOpened) {
-      const sec = $('app').querySelector(`[data-gsec="${CSS.escape(state.justOpened)}"]`), body = sec && sec.querySelector('.g-body');
-      state.justOpened = null;
-      if (body && !RM) {
-        body.style.overflow = 'hidden';
-        body.animate([{ height: '0px', opacity: 0 }, { height: body.offsetHeight + 'px', opacity: 1 }], { duration: 460, easing: SPRING }).onfinish = () => { body.style.overflow = ''; };
-        const tw = sec.querySelector('.tw'); if (tw) tw.animate([{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 420, easing: 'cubic-bezier(.3, 1.7, .5, 1)' });
-      }
-    }
     if (fid && $(fid) && $(fid) !== document.activeElement) { $(fid).focus(); if (pos) try { $(fid).setSelectionRange(pos[0], pos[1]); } catch (e) {} }
   }
 
   /* ---------- events ---------- */
   $('app').addEventListener('click', (ev) => {
-    const dayEl = ev.target.closest('[data-day]');
-    if (dayEl) { state.histDay = state.histDay === dayEl.dataset.day ? null : dayEl.dataset.day; state.dayPop = true; render(); return; }
     const b = ev.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'key') pressKey(b.dataset.k);
     else if (a === 'pin-change') { state.pinStep = 'set'; state.entry = ''; state.pinMsg = ''; render(); }
     else if (a === 'pin-cancel') { state.pinStep = null; state.entry = ''; state.pinMsg = ''; render(); }
-    else if (a === 'fix-swap' || a === 'fix-del') {
-      const key = $('fix-week') ? $('fix-week').value : state.cur.key;
-      (a === 'fix-swap' ? swapEntry : dropEntry)(key, b.dataset.id);
-    }
+    else if (a === 'step') addStep(b.dataset.id);
+    else if (a === 'reopen') reopen(b.dataset.id);
+    else if (a === 'newtarget') { state.newTarget = Math.min(100, Math.max(1, state.newTarget + Number(b.dataset.d))); render(); }
+    else if (a === 'color') { state.newColor = Number(b.dataset.i); render(); }
+    else if (a === 'target') { const g = state.goals.find((x) => x.id === b.dataset.id); if (g) { g.target = Math.min(100, Math.max(g.done, g.target + Number(b.dataset.d))); if (g.done >= g.target) { g.completedAt = Date.now(); } else g.completedAt = null; persist(); } }
+    else if (a === 'del') { state.confirmDel = b.dataset.id; render(); }
+    else if (a === 'del-no') { state.confirmDel = null; render(); }
+    else if (a === 'del-yes') { state.confirmDel = null; deleteGoal(b.dataset.id); }
     else if (a === 'export') exportData();
     else if (a === 'import-ask') { state.confirmImport = true; render(); }
     else if (a === 'import-no') { state.confirmImport = false; render(); }
-    else if (a === 'toggle') toggleGroup(b.dataset.id);
-    else if (a === 'req-new') { state.reqForm = { by: null, points: 3 }; render(); if ($('req-name')) $('req-name').value = ''; }
-    else if (a === 'req-cancel') { state.reqForm = null; render(); }
-    else if (a === 'req-by') { state.reqForm.by = b.dataset.who; render(); }
-    else if (a === 'req-pts') { state.reqForm.points = Math.min(7, Math.max(1, state.reqForm.points + Number(b.dataset.d))); render(); }
-    else if (a === 'req-do') { const r = state.requests.find((x) => x.id === b.dataset.req); if (r) tick(b.dataset.key, () => doRequest(r, b.dataset.who)); }
-    else if (a === 'req-del') { state.confirmReq = b.dataset.req; render(); }
-    else if (a === 'req-del-no') { state.confirmReq = null; render(); }
-    else if (a === 'req-del-yes') { state.confirmReq = null; state.requests = state.requests.filter((r) => r.id !== b.dataset.req); toast('Aanvraag ingetrokken.'); persist(); }
-    else if (a === 'doall') tick(b.dataset.key, () => doAll(b.dataset.group, b.dataset.who));
-    else if (a === 'gdel') { state.confirmDelG = b.dataset.id; render(); }
-    else if (a === 'gdel-no') { state.confirmDelG = null; render(); }
-    else if (a === 'gdel-yes') { state.confirmDelG = null; deleteGroup(b.dataset.id); }
-    else if (a === 'do') { const t = state.tasks.find((x) => x.id === b.dataset.task); if (t) tick(b.dataset.key, () => addEntry(t, b.dataset.who)); }
-    else if (a === 'undo') removeEntry(b.dataset.id);
-    else if (a === 'open') openWeek(b.dataset.key);
-    else if (a === 'back') { state.hist = null; state.histLog = null; render(); }
-    else if (a === 'pts') { const t = state.tasks.find((x) => x.id === b.dataset.id); if (t) { const n = Math.min(10, Math.max(1, t.points + Number(b.dataset.d))); if (n !== t.points) saveTask(t.id, { points: n }); } }
-    else if (a === 'newpts') { state.newPts = Math.min(10, Math.max(1, state.newPts + Number(b.dataset.d))); render(); }
-    else if (a === 'del') { state.confirmDel = b.dataset.id; render(); }
-    else if (a === 'del-no') { state.confirmDel = null; render(); }
-    else if (a === 'del-yes') { state.confirmDel = null; deleteTask(b.dataset.id); render(); }
   });
   $('app').addEventListener('change', (ev) => {
     const i = ev.target;
-    if (i.id === 'tick-secs') { state.tickSecs = Number(i.value); persist(); return; }
-    if (i.id === 'auto-close') { state.autoClose = Number(i.value); persist(); return; }
-    if (i.id === 'fix-week') { state.fixWeek = i.value; render(); return; }
     if (i.id === 'import-file') { state.confirmImport = false; if (i.files[0]) importData(i.files[0]); else render(); return; }
-    if (i.dataset.gname) { const name = i.value.trim(); const g = state.groups.find((x) => x.id === i.dataset.gname); if (name && g && name !== g.name) saveGroup(g.id, name); else if (g) i.value = g.name; }
-    else if (i.dataset.task) { const name = i.value.trim(); const t = state.tasks.find((x) => x.id === i.dataset.task); if (name && t && name !== t.name) saveTask(t.id, { name }); else if (t) i.value = t.name; }
-    else if (i.dataset.name) { const name = i.value.trim() || state.names[i.dataset.name]; if (name !== state.names[i.dataset.name]) saveNames({ ...state.names, [i.dataset.name]: name }); else i.value = name; }
+    if (i.dataset.gname) {
+      const name = i.value.trim(), g = state.goals.find((x) => x.id === i.dataset.gname);
+      if (name && g && name !== g.name) { g.name = name; persist(); } else if (g) i.value = g.name;
+    }
   });
   $('app').addEventListener('submit', (ev) => {
+    if (ev.target.id !== 'addform') return;
     ev.preventDefault();
-    if (ev.target.id === 'reqform') {
-      const f = state.reqForm, name = $('req-name').value.trim();
-      if (!f.by) { toast('Kies eerst wie de taak aanvraagt.'); return; }
-      if (!name) { toast('Schrijf eerst op wat er moet gebeuren.'); $('req-name').focus(); return; }
-      state.requests.push({ id: uid(), name, by: f.by, points: f.points, created: state.today, ts: Date.now() });
-      state.reqForm = null; $('req-name').value = '';
-      toast('Aanvraag geplaatst.'); persist(); return;
-    }
-    if (ev.target.id === 'groupform') {
-      const g = $('new-group-name').value.trim();
-      if (!g) { toast('Geef de map eerst een naam.'); $('new-group-name').focus(); return; }
-      $('new-group-name').value = ''; addGroup(g); return;
-    }
     const name = $('new-name').value.trim();
-    if (!name) { toast('Geef de taak eerst een naam.'); $('new-name').focus(); return; }
-    $('new-name').value = ''; const p = state.newPts; state.newPts = 1;
-    addTask(name, p, $('new-group').value);
+    if (!name) { toast('Geef je doel eerst een naam.'); $('new-name').focus(); return; }
+    $('new-name').value = '';
+    addGoal(name, state.newTarget, state.newColor);
+    toast(`Doel toegevoegd: ${name}.`);
   });
-
-  /* ---------- slepen ---------- */
-  let drag = null;
-  $('app').addEventListener('pointerdown', (ev) => {
-    const g = ev.target.closest('[data-grip]'); if (!g || drag) return;
-    const row = g.closest('[data-drag]'); if (!row) return;
-    ev.preventDefault();
-    drag = { row, kind: row.dataset.drag, id: ev.pointerId };
-    state.dragging = true; row.classList.add('dragging'); document.body.classList.add('drag-on');
-    try { g.setPointerCapture(ev.pointerId); } catch (e) {}
-  });
-  document.addEventListener('pointermove', (ev) => {
-    if (!drag || ev.pointerId !== drag.id) return;
-    const y = ev.clientY, row = drag.row;
-    if (y < 70) window.scrollBy(0, -14); else if (y > window.innerHeight - 70) window.scrollBy(0, 14);
-    const el = document.elementFromPoint(ev.clientX, y); if (!el) return;
-    const tgt = el.closest(`[data-drag="${drag.kind}"]`);
-    if (tgt && tgt !== row) {
-      const r = tgt.getBoundingClientRect(), mid = r.top + r.height / 2;
-      const rowFirst = row.compareDocumentPosition(tgt) & Node.DOCUMENT_POSITION_FOLLOWING;
-      if (tgt.parentNode !== row.parentNode) tgt.parentNode.insertBefore(row, y < mid ? tgt : tgt.nextSibling);
-      else if (rowFirst && y > mid) tgt.parentNode.insertBefore(row, tgt.nextSibling);
-      else if (!rowFirst && y < mid) tgt.parentNode.insertBefore(row, tgt);
-      return;
-    }
-    if (drag.kind !== 'task' || tgt) return;
-    const block = el.closest('[data-block]'); if (!block) return;
-    const list = block.querySelector('[data-tasklist]');
-    if (el.closest('.b-head')) { if (list.firstElementChild !== row) list.prepend(row); }
-    else if (!list.contains(row)) list.insertBefore(row, list.querySelector('.drop-hint'));
-  });
-  function dragEnd(ev) {
-    if (!drag || ev.pointerId !== drag.id) return;
-    drag = null; state.dragging = false; document.body.classList.remove('drag-on');
-    commitOrder();
-  }
-  document.addEventListener('pointerup', dragEnd);
-  document.addEventListener('pointercancel', dragEnd);
-  $('app').addEventListener('keydown', (ev) => {
-    const g = ev.target.closest && ev.target.closest('[data-grip]');
-    if (!g || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
-    ev.preventDefault();
-    const row = g.closest('[data-drag]'), up = ev.key === 'ArrowUp';
-    const sib = up ? row.previousElementSibling : row.nextElementSibling;
-    if (!sib || sib.dataset.drag !== row.dataset.drag) return;
-    if (up) sib.before(row); else sib.after(row);
-    commitOrder();
-  });
-  function showTip(ev) {
-    const h = ev.target.closest && ev.target.closest('[data-tip]');
-    document.querySelectorAll('.tip').forEach((t) => t.remove());
-    if (!h) return;
-    const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = h.dataset.tip;
-    tip.style.left = `clamp(90px, ${h.dataset.tx * 100}%, calc(100% - 90px))`; tip.style.top = `${Math.max(0.12, h.dataset.ty) * 100}%`;
-    h.closest('.chart').appendChild(tip);
-  }
-  $('app').addEventListener('pointerover', showTip);
-  $('app').addEventListener('pointerdown', showTip);
   document.addEventListener('keydown', (ev) => {
     if (!padOpen() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (/^[0-9]$/.test(ev.key)) { ev.preventDefault(); pressKey(ev.key); }
     else if (ev.key === 'Backspace') { ev.preventDefault(); pressKey('back'); }
   });
-  window.addEventListener('hashchange', () => { state.confirmDel = null; state.confirmDelG = null; state.confirmImport = false; state.unlocked = false; state.entry = ''; state.pinStep = null; state.pinMsg = ''; if (route() !== 'terugkijken') { state.hist = null; state.histLog = null; } render(); });
+  window.addEventListener('hashchange', () => { state.confirmDel = null; state.confirmImport = false; state.unlocked = false; state.entry = ''; state.pinStep = null; state.pinMsg = ''; render(); });
 
-  function openWeek(key) { state.histDay = null; state.hist = key; state.histLog = state.logs[key] || []; render(); }
   function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.hidden = !msg; }
   window.addEventListener('storage', (ev) => { if (ev.key === KEY && ev.newValue) { try { apply(JSON.parse(ev.newValue)); render(); } catch (e) {} } });
 
-  setInterval(() => {
-    const now = new Date(), k = dayKey(now);
-    if (k === state.today) return;
-    state.today = k;
-    const w = weekInfo(now);
-    if (w.key !== state.cur.key) { state.cur = w; state.weekLog = state.logs[w.key] || (state.logs[w.key] = []); }
-    render();
-  }, 30000);
-
-  // De app opent altijd op Deze week, ook na herladen of als de tablet een tijd uit heeft gestaan.
-  const goHome = () => { if (location.hash && location.hash !== '#') location.hash = ''; };
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { goHome(); }
-  let hiddenAt = 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > 60000) goHome();
-  });
   load();
   render();
 })();
