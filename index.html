@@ -222,15 +222,16 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
     return (n.getDate() - 1 + (n.getHours() * 60 + n.getMinutes()) / 1440) / daysInMonth(n);
   }
   // tempo: hoeveel er per maand bij moet om het doel op tijd te halen.
-  // Voorbeeld: jaardoel 12, in november 2 behaald → nog 10, 2 maanden resterend → 5 per maand.
+  // Voorbeeld: jaardoel 12, in november 11 behaald → nog 1, ~2 maanden resterend → "nog 2 maanden de tijd".
   function paceInfo(g, frac) {
     if (!g.target || g.done >= g.target || frac <= 0 || frac >= 1) return null;
     const need = g.target - g.done;
     const restJr = Math.max(0, Math.round((new Date(new Date().getFullYear() + 1, 0, 1) - new Date()) / 864e5));
     const restMaanden = Math.max(0.1, (1 - frac) * 12);
     const perMaand = Math.max(1, Math.round(need / restMaanden));
-    return { need, perMaand, restJr };
+    return { need, perMaand, restJr, restMaanden };
   }
+  const monthWord = (n) => n === 1 ? 'maand' : 'maanden';
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false;
@@ -354,8 +355,16 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
       const p = periodOf(g);
       const frac = Math.min(1, fracNow(p));
       const pace = p === 'jaar' ? paceInfo(g, frac) : null; // tempo-regel alleen bij jaardoelen
-      const late = !!paceInfo(g, frac) && g.done / g.target < frac - 0.08; // flink achter op schema
-      const paceTxt = pace ? `Nog ${pace.need} ${pace.need === 1 ? 'stap' : 'stappen'} — gemiddeld ${pace.perMaand} per maand om op tijd te halen` : '';
+      const pi = paceInfo(g, frac);
+      const late = !!pi && g.done / g.target < frac - 0.08; // flink achter op schema
+      let paceTxt = '';
+      if (pace) {
+        const restM = Math.max(1, Math.round(pace.restMaanden));
+        paceTxt = `Nog ${pace.need} ${pace.need === 1 ? 'stap' : 'stappen'} · nog ${restM} ${monthWord(restM)} tot eind ${new Date().getFullYear()}`;
+        if (pace.need > restM) paceTxt += ` — je moet gemiddeld ${pace.perMaand} per maand halen om op tijd te zijn`;
+        else if (pace.need === restM) paceTxt += ` — haal er ${pace.perMaand} per maand om op tijd te zijn`;
+        else paceTxt += ' · op schema!';
+      }
       const chip = p === 'week' ? 'wk' : p === 'jaar' ? 'jr' : 'mnd';
       return `<article class="goal ${full ? 'full' : ''} ${late ? 'late' : ''} pop" style="--gc:${colorOf(g)};--i:${i + 1}">
         <div class="g-top"><span class="dot"></span><div class="g-name">${esc(g.name)}</div><span class="period-chip">${chip}</span><div class="pill">${g.points} ⭐</div></div>
