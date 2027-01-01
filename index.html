@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Persoonlijke Doelen</title>
-<meta name="description" content="Webapp om persoonlijke doelen bij te houden met stappen en voortgang. Compatibel met telefoons.">
+<meta name="description" content="Webapp om persoonlijke doelen bij te houden met stappen en punten. Compatibel met telefoons.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="P.Doelen">
@@ -81,8 +81,9 @@ h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
 .goal .track i { display: block; height: 100%; background: var(--gc); border-radius: 999px; min-width: 4px; transition: width .45s cubic-bezier(.25, 1.35, .45, 1); }
 .goal .g-foot { display: flex; align-items: center; gap: 10px; }
 .goal .g-foot .cnt { color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; flex: 1; }
+.goal .plus { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
 .add-btn { min-height: 52px; padding: 8px 22px; border-radius: 16px; background: var(--gc); color: var(--on-fill); font-weight: 700; font-size: 17px; }
-.goal.full .add-btn { background: var(--surface-2); color: var(--ink-2); }
+.goal.full .add-btn { background: var(--c3); }
 
 /* lijsten */
 .list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
@@ -193,13 +194,14 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
     goals: [], log: [],
     newTarget: 5, newColor: 0, confirmDel: null,
     pin: '', unlocked: false, entry: '', pinStep: null, pinFirst: '', pinMsg: '',
-    lastDone: null,
+    lastDone: null, lastRound: null,
   };
 
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const colorOf = (g) => COLORS[g.color % COLORS.length];
-  const activeGoals = () => state.goals.filter((g) => !g.completedAt).sort((a, b) => (a.order || 0) - (b.order || 0));
-  const doneGoals = () => state.goals.filter((g) => g.completedAt).sort((a, b) => b.completedAt - a.completedAt);
+  const pt = (n) => n === 1 ? '1 punt' : `${n} punten`;
+  const activeGoals = () => state.goals.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+  const logFor = (ts) => state.log.filter((e) => e.ts >= ts && ts !== undefined);
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false;
@@ -207,50 +209,63 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
   }
 
   /* ---------- opslag: alles staat in de browser van dit apparaat ---------- */
-  const KEY = 'persoonlijkedoelen-v1';
-  const snapshot = () => ({ v: 1, pin: state.pin, goals: state.goals });
+  const KEY = 'persoonlijkedoelen-v2';
+  const snapshot = () => ({ v: 2, pin: state.pin, goals: state.goals, log: state.log });
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(snapshot())); banner(''); }
     catch (e) { banner('Opslaan lukt niet in deze browser (bijvoorbeeld in een privévenster). Wat je toevoegt gaat verloren zodra je de pagina sluit.'); }
     render();
   }
+  function migrate(old) {
+    // Oude back-ups (v1): elke behaalde stap wordt 1 punt; het doel blijft staan met 0/1 stap.
+    const goals = (Array.isArray(old.goals) ? old.goals : []).filter((g) => g && typeof g.name === 'string').map((g) => {
+      const target = Math.min(100, Math.max(1, Math.round(g.target) || 1));
+      const done = Math.min(target, Math.max(0, Math.round(g.done) || 0));
+      const points = done; // behaalde teller = punten
+      return { id: g.id, name: g.name, target: 1, done: 0, points, color: Number.isInteger(g.color) ? g.color : 0, order: Number.isFinite(g.order) ? g.order : 0 };
+    });
+    return { pin: typeof old.pin === 'string' ? old.pin : '', goals, log: [] };
+  }
   function apply(d) {
+    if (d.v === 1 || d.v === undefined) { const m = migrate(d); state.pin = m.pin; state.goals = m.goals; state.log = m.log; return; }
     state.pin = typeof d.pin === 'string' ? d.pin : '';
     state.goals = Array.isArray(d.goals) ? d.goals.filter((g) => g && typeof g.name === 'string') : [];
+    state.log = Array.isArray(d.log) ? d.log.filter((e) => e && typeof e.name === 'string' && Number.isFinite(e.ts)) : [];
     for (const g of state.goals) {
       g.target = Math.min(100, Math.max(1, Math.round(g.target) || 1));
       g.done = Math.min(g.target, Math.max(0, Math.round(g.done) || 0));
+      g.points = Math.max(0, Math.round(g.points) || 0);
       g.color = Number.isInteger(g.color) ? g.color : 0;
       g.order = Number.isFinite(g.order) ? g.order : 0;
-      if (g.done >= g.target && !g.completedAt) g.completedAt = Date.now();
-      if (g.done < g.target) g.completedAt = null;
     }
   }
   function load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!d) { try { d = JSON.parse(localStorage.getItem('persoonlijkedoelen-v1') || 'null'); } catch (e) {} }
     if (d) apply(d);
-    else apply({ goals: [['Fitsen', 10, 0], ['Boek lezen', 3, 3], ['Minder suiker', 7, 2]].map(([name, target, color], i) => ({ id: 'g' + i, name, target, color, order: i, done: 0 })) });
+    else apply({ goals: [['Fitsen', 10, 0], ['Boek lezen', 3, 3], ['Minder suiker', 7, 2]].map(([name, target, color], i) => ({ id: 'g' + i, name, target, color, order: i, done: 0, points: 0 })) });
     state.ready = state.cfgReady = true;
   }
 
   /* ---------- acties ---------- */
   function addGoal(name, target, color) {
-    state.goals.push({ id: uid(), name, target, color, order: Date.now(), done: 0, completedAt: null });
+    state.goals.push({ id: uid(), name, target, color, order: Date.now(), done: 0, points: 0 });
     persist();
   }
   function saveGoal(id, patch) { const g = state.goals.find((x) => x.id === id); if (g) { Object.assign(g, patch); persist(); } }
   function deleteGoal(id) { state.goals = state.goals.filter((g) => g.id !== id); persist(); }
   function addStep(id) {
-    const g = state.goals.find((x) => x.id === id); if (!g || g.done >= g.target) return;
-    g.done++;
-    if (g.done >= g.target) { g.completedAt = Date.now(); toast(`🎉 Doel behaald: ${g.name}!`); state.lastDone = id; }
-    persist();
-  }
-  function reopen(id) {
     const g = state.goals.find((x) => x.id === id); if (!g) return;
-    g.completedAt = null; g.done = Math.max(0, g.target - 1);
-    toast(`“${g.name}” weer geopend.`);
+    g.done++;
+    if (g.done >= g.target) {
+      // Doel behaald: de behaalde teller wordt omgezet in punten en het doel staat weer klaar voor de volgende ronde.
+      g.points += g.done;
+      state.log.push({ id: uid(), goal: g.id, name: g.name, points: g.done, ts: Date.now() });
+      toast(`🎉 ${g.name} behaald! +${pt(g.done)} — het doel staat weer klaar voor een nieuwe ronde.`);
+      state.lastDone = g.id; state.lastRound = g.id;
+      g.done = 0;
+    }
     persist();
   }
 
@@ -292,37 +307,32 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
 
   /* ---------- schermen ---------- */
   function viewGoals() {
-    const act = activeGoals(), done = doneGoals();
+    const act = activeGoals();
     const week = weekInfo(new Date());
-    const thisWeek = done.filter((g) => weekInfo(new Date(g.completedAt)).key === week.key).length;
-    const steps = state.goals.reduce((n, g) => n + g.done, 0);
+    const weekPts = logFor(week.mon.getTime()).reduce((n, e) => n + e.points, 0);
+    const totalPts = state.goals.reduce((n, g) => n + g.points, 0);
     const chips = `<div class="sum">
-      <div class="chip"><b>${act.length}</b><span>bezig</span></div>
-      <div class="chip"><b>${thisWeek}</b><span>deze week</span></div>
-      <div class="chip"><b>${steps}</b><span>totaal stappen</span></div>
+      <div class="chip"><b>${totalPts}</b><span>totaal punten</span></div>
+      <div class="chip"><b>${weekPts}</b><span>deze week</span></div>
+      <div class="chip"><b>${act.length}</b><span>doelen</span></div>
     </div>`;
     const card = (g, i) => {
       const pct = Math.round((g.done / g.target) * 100);
       const full = g.done >= g.target;
       return `<article class="goal ${full ? 'full' : ''} pop" style="--gc:${colorOf(g)};--i:${i + 1}">
-        <div class="g-top"><span class="dot"></span><div class="g-name">${esc(g.name)}</div><div class="pill">${g.done}/${g.target}</div></div>
+        <div class="g-top"><span class="dot"></span><div class="g-name">${esc(g.name)}</div><div class="pill">${g.points} ⭐</div></div>
         <div class="track" role="progressbar" aria-valuenow="${g.done}" aria-valuemin="0" aria-valuemax="${g.target}" aria-label="Voortgang van ${esc(g.name)}"><i class="${state.lastDone === g.id ? 'bump' : ''}" style="width:${Math.max(pct, 3)}%"></i></div>
-        <div class="g-foot"><span class="cnt">${full ? 'Compleet!' : `Nog ${g.target - g.done} ${g.target - g.done === 1 ? 'stap' : 'stappen'}`}</span>
-          <button class="add-btn" data-act="step" data-id="${esc(g.id)}" aria-label="Stap erbij voor ${esc(g.name)}">${full ? '✓ Behaald' : '+1 stap'}</button></div>
+        <div class="g-foot"><span class="cnt">${full ? 'Bijna klaar — tik nog een keer!' : `Nog ${g.target - g.done} ${g.target - g.done === 1 ? 'stap' : 'stappen'}`}</span>
+          <button class="add-btn" data-act="step" data-id="${esc(g.id)}" aria-label="Stap erbij voor ${esc(g.name)}">+1 stap</button></div>
       </article>`;
     };
-    const doneRows = done.map((g) => `<div class="hrow"><span class="badge" aria-hidden="true">✓</span><span class="grow">${esc(g.name)}</span><span class="time">${dateLabel(g.completedAt)}</span><button class="btn" data-act="reopen" data-id="${esc(g.id)}">Opnieuw openen</button></div>`).join('');
     state.lastDone = null;
     return `${chips}
       <section class="stack" style="gap:12px">
-        <div class="sec-head"><h2>Bezig</h2><p>Tik op +1 stap telkens je vordering maakt</p></div>
+        <div class="sec-head"><h2>Doelen</h2><p>Tik op +1 stap telkens je vordering maakt</p></div>
         ${!state.ready ? '<div class="list"><div class="empty">Doelen laden…</div></div>'
           : act.length ? `<div class="goals">${act.map(card).join('')}</div>`
           : '<div class="list"><div class="empty">Nog geen doelen. Voeg ze toe onder <a href="#beheer">Beheer</a>.</div></div>'}
-      </section>
-      <section class="stack" style="gap:12px">
-        <div class="sec-head"><h2>Behaald</h2><p>${done.length ? 'Net iets incorrect? Je kunt een doel weer openen.' : 'Je eerste doel wacht op jou'}</p></div>
-        ${done.length ? `<div class="list">${doneRows}</div>` : ''}
       </section>`;
   }
 
@@ -332,7 +342,7 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
     const weeks = Array.from({ length: 8 }, (_, i) => addDays(cur, -(7 - i) * 7));
     const counts = weeks.map((mon) => {
       const end = addDays(mon, 7).getTime();
-      return doneGoals().filter((g) => g.completedAt >= mon.getTime() && g.completedAt < end).length;
+      return state.log.filter((e) => e.ts >= mon.getTime() && e.ts < end).reduce((n, e) => n + e.points, 0);
     });
     const max = Math.max(1, ...counts);
     const W = 560, H = 220, L = 26, R = 8, T = 24, B = 30, pw = W - L - R, ph = H - T - B;
@@ -350,19 +360,23 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
       }
       s += `<text x="${cx}" y="${H - 10}" text-anchor="middle">${mon.getDate()} ${MONTHS[mon.getMonth()]}</text>`;
     });
-    return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Behaalde doelen per week">${s}</svg></div>`;
+    return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verdiende punten per week">${s}</svg></div>`;
   }
 
   function viewHistory() {
-    const done = doneGoals();
-    if (!done.length) return `<div class="sec-head"><h2>Terugkijken</h2></div><div class="list"><div class="empty">Nog geen behaalde doelen. Houd vol en kom snel terug!</div></div>`;
-    const total = done.length;
-    const thisMonth = done.filter((g) => { const d = new Date(g.completedAt), n = new Date(); return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }).length;
-    const rows = done.map((g) => `<div class="hrow"><span class="badge" aria-hidden="true">✓</span><span class="grow">${esc(g.name)}</span><span class="time">${dateLabel(g.completedAt)}</span></div>`).join('');
+    const log = state.log.slice().sort((a, b) => b.ts - a.ts);
+    if (!log.length) return `<div class="sec-head"><h2>Terugkijken</h2></div><div class="list"><div class="empty">Nog geen verdiende punten. Tik op +1 stap en kom snel terug!</div></div>`;
+    const total = log.reduce((n, e) => n + e.points, 0);
+    const now = new Date();
+    const thisMonth = log.filter((e) => { const d = new Date(e.ts); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).reduce((n, e) => n + e.points, 0);
+    const perGoal = {};
+    for (const e of log) perGoal[e.name] = (perGoal[e.name] || 0) + e.points;
+    const best = Object.entries(perGoal).sort((a, b) => b[1] - a[1])[0];
+    const rows = log.map((e) => `<div class="hrow"><span class="badge" aria-hidden="true">⭐</span><span class="grow">${esc(e.name)}</span><span class="time">${dateLabel(e.ts)}</span><span class="plus">+${pt(e.points)}</span></div>`).join('');
     return `
-      <div class="sec-head"><h2>Terugkijken</h2><p>Al je behaalde doelen op een rij</p></div>
-      <div class="alltime"><div class="chip">🏆 <b>${total}</b> ${total === 1 ? 'doel' : 'doelen'} behaald</div><div class="chip">📅 <b>${thisMonth}</b> deze maand</div></div>
-      <div class="panel"><h3>Per week</h3>${weekChart()}</div>
+      <div class="sec-head"><h2>Terugkijken</h2><p>Al je verdiende punten op een rij</p></div>
+      <div class="alltime"><div class="chip">⭐ <b>${total}</b> ${total === 1 ? 'punt' : 'punten'} verdiend</div><div class="chip">📅 <b>${thisMonth}</b> deze maand</div>${best ? `<div class="chip">🏆 <b>${esc(best[0])}</b> ${best[1]} ${best[1] === 1 ? 'punt' : 'punten'}</div>` : ''}</div>
+      <div class="panel"><h3>Punten per week</h3>${weekChart()}</div>
       <div class="list">${rows}</div>`;
   }
 
@@ -386,6 +400,7 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
     const rows = [...state.goals].sort((a, b) => (a.order || 0) - (b.order || 0)).map((g) => state.confirmDel === g.id
       ? `<div class="row arow"><span class="grow">“${esc(g.name)}” verwijderen?</span><button class="btn solid-danger" data-act="del-yes" data-id="${esc(g.id)}">Verwijderen</button><button class="btn" data-act="del-no">Annuleren</button></div>`
       : `<div class="row arow"><input type="text" data-gname="${esc(g.id)}" value="${esc(g.name)}" maxlength="60" aria-label="Naam van het doel">
+          <span class="time">${g.points} ${g.points === 1 ? 'punt' : 'punten'}</span>
           <div class="step" aria-label="Stappen"><button data-act="target" data-id="${esc(g.id)}" data-d="-1" aria-label="Minder stappen">−</button><output>${g.target}</output><button data-act="target" data-id="${esc(g.id)}" data-d="1" aria-label="Meer stappen">+</button></div>
           <button class="btn danger" data-act="del" data-id="${esc(g.id)}">Verwijderen</button></div>`).join('');
     return `
@@ -428,10 +443,9 @@ nav a[aria-current="page"] { color: var(--c1); font-weight: 700; }
     else if (a === 'pin-change') { state.pinStep = 'set'; state.entry = ''; state.pinMsg = ''; render(); }
     else if (a === 'pin-cancel') { state.pinStep = null; state.entry = ''; state.pinMsg = ''; render(); }
     else if (a === 'step') addStep(b.dataset.id);
-    else if (a === 'reopen') reopen(b.dataset.id);
     else if (a === 'newtarget') { state.newTarget = Math.min(100, Math.max(1, state.newTarget + Number(b.dataset.d))); render(); }
     else if (a === 'color') { state.newColor = Number(b.dataset.i); render(); }
-    else if (a === 'target') { const g = state.goals.find((x) => x.id === b.dataset.id); if (g) { g.target = Math.min(100, Math.max(g.done, g.target + Number(b.dataset.d))); if (g.done >= g.target) { g.completedAt = Date.now(); } else g.completedAt = null; persist(); } }
+    else if (a === 'target') { const g = state.goals.find((x) => x.id === b.dataset.id); if (g) { g.target = Math.min(100, Math.max(1, g.target + Number(b.dataset.d))); if (g.done > g.target) g.done = g.target; persist(); } }
     else if (a === 'del') { state.confirmDel = b.dataset.id; render(); }
     else if (a === 'del-no') { state.confirmDel = null; render(); }
     else if (a === 'del-yes') { state.confirmDel = null; deleteGoal(b.dataset.id); }
